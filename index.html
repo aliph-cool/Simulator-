@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Al's Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: header bar, lesson card, then two panes side by side (blocks | circuit); one pane at a time on phones. */
+:root{
+  --bg:#edf2f3; --surface:#ffffff; --surface2:#e1e9eb; --ink:#14272c; --muted:#58707a; --line:#c6d4d8;
+  --accent:#007f8a; --accent-ink:#ffffff; --accent-soft:#d4eef0; --stop:#c43d2f; --warn:#b4540a; --good:#177a3f;
+  --ws:#f7fafa; --ws-dot:#d3dfe2;
+  --c-control:#e08a00; --c-pins:#00898f; --c-logic:#6b59cf;
+  --ui:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Space Grotesk','Inter',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  --mouth:var(--ws);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1519; --surface:#162026; --surface2:#1f2d34; --ink:#e4eef0; --muted:#8aa2aa; --line:#2b3d45;
+    --accent:#2fc3cf; --accent-ink:#04252a; --accent-soft:#12363b; --stop:#ef6b5d; --warn:#f0a050; --good:#5fd08a;
+    --ws:#121b20; --ws-dot:#233239; --c-control:#c97800; --c-pins:#00767c; --c-logic:#5a49bd;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1519; --surface:#162026; --surface2:#1f2d34; --ink:#e4eef0; --muted:#8aa2aa; --line:#2b3d45;
+  --accent:#2fc3cf; --accent-ink:#04252a; --accent-soft:#12363b; --stop:#ef6b5d; --warn:#f0a050; --good:#5fd08a;
+  --ws:#121b20; --ws-dot:#233239; --c-control:#c97800; --c-pins:#00767c; --c-logic:#5a49bd;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 var(--ui);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:10px;display:flex;flex-direction:column;overflow:hidden}
+#app{display:flex;flex-direction:column;flex:1;min-height:0;gap:10px;max-width:1500px;width:100%;margin:0 auto}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font:700 19px/1 var(--display);letter-spacing:-.01em;margin-right:6px}
+.brand svg{width:26px;height:26px}
+.field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-weight:500}
+.field select{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:6px 8px;color:var(--ink);font-size:13px;max-width:210px}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{background:var(--surface2)}
+.btn.run{background:var(--accent);color:var(--accent-ink);border-color:transparent;min-width:96px;justify-content:center}
+.btn.run:hover{filter:brightness(1.07)}
+.btn.run.on{background:var(--stop);color:#fff}
+.btn svg{width:13px;height:13px}
+
+/* lesson card */
+.lesson{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.lesson h2{margin:0;font:700 15px/1.2 var(--display)}
+.lesson p{margin:2px 0 0;color:var(--muted);font-size:13px;max-width:78ch}
+.lesson .l-main{flex:1;min-width:220px}
+.lesson .hint{font-size:12.5px;color:var(--ink);background:var(--accent-soft);border-radius:7px;padding:6px 9px;margin-top:6px;max-width:78ch}
+.lesson .hint[hidden]{display:none}
+.lesson .linkish{background:none;border:0;color:var(--accent);font-weight:600;font-size:12.5px;cursor:pointer;padding:2px 0}
+
+/* panes */
+.tabs{display:none}
+.split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:10px}
+.pane{min-height:0;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+
+/* ---- block editor ---- */
+.blocks-wrap{flex:1;min-height:0;display:flex;position:relative}
+.palette{width:236px;flex:none;background:var(--surface2);--mouth:var(--surface2);padding:8px 10px 14px;overflow-y:auto;border-right:1px solid var(--line)}
+.pal-h{margin:12px 0 6px;font:700 11px/1 var(--display);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.pal-h:first-child{margin-top:4px}
+.pal-item{margin:0 0 8px;display:block;width:max-content;max-width:100%;cursor:grab;touch-action:pan-y}
+.pal-item input,.pal-item select{pointer-events:none}
+.ws{flex:1;min-width:0;overflow:auto;background-color:var(--ws);background-image:radial-gradient(var(--ws-dot) 1px,transparent 1px);background-size:18px 18px;position:relative}
+.ws-canvas{position:relative;width:1400px;height:1000px}
+.stack{position:absolute;display:flex;flex-direction:column;align-items:flex-start;width:max-content}
+.pal-toggle{display:none}
+
+.blk{--bc:var(--c-control);background:var(--bc);color:#fff;font:600 13px/1.1 var(--ui);position:relative;user-select:none;-webkit-user-select:none;touch-action:none;white-space:nowrap;cursor:grab}
+.blk.cat-control{--bc:var(--c-control)} .blk.cat-pins{--bc:var(--c-pins)} .blk.cat-logic{--bc:var(--c-logic)}
+.blk .row{display:flex;align-items:center;gap:6px;padding:7px 10px;min-height:34px}
+.blk.stmt,.blk.hat,.blk.c{border-radius:6px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2);align-self:flex-start}
+.blk.hat{border-radius:16px 16px 6px 6px;padding-top:6px}
+.blk.stmt::before,.blk.c::before{content:"";position:absolute;left:14px;top:0;width:16px;height:4px;background:rgba(0,0,0,.28);border-radius:0 0 3px 3px}
+.blk.stmt::after,.blk.c:not(.cap)::after,.blk.hat::after{content:"";position:absolute;left:14px;bottom:-4px;width:16px;height:4px;background:var(--bc);border-radius:0 0 3px 3px;z-index:1;pointer-events:none}
+.blk.c.cap::after{display:none}
+.blk.c{min-width:130px}
+.blk .mouth{margin-left:16px;min-height:22px;background:var(--mouth);display:flex;flex-direction:column;align-items:flex-start;border-radius:0 4px 4px 0;padding-top:1px}
+.blk .else{padding:5px 10px;min-height:0;font-weight:700}
+.blk .foot{height:14px}
+.blk.val{display:inline-flex;border-radius:99px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);cursor:grab}
+.blk.val .row{padding:5px 11px;min-height:26px}
+.blk.bool{display:inline-flex;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
+.blk.bool .row{padding:5px 17px;min-height:26px}
+.stack > .blk.val,.stack > .blk.bool{align-self:flex-start}
+.slot.filled{display:inline-flex}
+.slot.filled .blk .row{padding-top:3px;padding-bottom:3px;min-height:22px}
+.slot.filled .blk.bool .row{padding-left:15px;padding-right:15px}
+.slot.bool:not(.filled){display:inline-block;width:36px;height:20px;background:rgba(0,0,0,.28);clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)}
+.slot input,.slot select{background:#fff;color:#16272c;border:0;border-radius:99px;padding:3px 8px;font:600 12.5px/1.2 var(--ui);height:22px;min-width:0}
+.slot input{width:5ch;text-align:center;-moz-appearance:textfield}
+.slot input::-webkit-outer-spin-button,.slot input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.slot select{padding-right:2px;cursor:pointer}
+.blk.running{box-shadow:0 0 0 3px #ffe066,0 0 14px 4px rgba(255,224,102,.75)}
+.float{position:fixed;z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;--mouth:var(--ws);filter:drop-shadow(0 8px 10px rgba(0,0,0,.28));opacity:.96}
+.snap-line{position:fixed;z-index:59;height:4px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px var(--accent),0 0 10px var(--accent);pointer-events:none;width:110px}
+.slot.hot{outline:3px solid #fff;box-shadow:0 0 0 5px var(--accent);border-radius:8px}
+.ws-empty{position:absolute;left:16px;bottom:14px;color:var(--muted);font-size:12.5px;max-width:34ch;pointer-events:none}
+
+/* ---- circuit pane ---- */
+.tray{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);align-items:center;background:var(--surface2)}
+.tray .t-h{font:700 11px/1 var(--display);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.tray-item{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:600;font-size:12.5px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.tray-item:hover{border-color:var(--accent)}
+.tray-item .dot{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.tray-item .res-ico{width:20px;height:8px;border-radius:4px;background:#d8b98a;border:1px solid #a88957}
+.tray-item .btn-ico{width:12px;height:12px;border-radius:3px;background:#3a3f48;position:relative}
+.tray-item .btn-ico::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#d63a3a}
+.board-wrap{flex:1;min-height:0;overflow:auto;background:var(--surface);position:relative}
+#board{display:block;width:100%;height:100%;min-width:640px;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+#board .touch-none{touch-action:none}
+.inspector{border-top:1px solid var(--line);padding:7px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;height:58px;flex:none;overflow:auto;font-size:13px}
+.inspector .ins-t{font-weight:600}
+.inspector .muted{color:var(--muted);font-size:12.5px}
+.inspector select{background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:5px 7px;color:var(--ink)}
+.status{list-style:none;margin:0;padding:6px 10px 8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:3px;font-size:12.5px;height:76px;flex:none;overflow:auto}
+.status li{display:flex;gap:8px;align-items:baseline}
+.status .tag{font:600 10.5px/1 var(--display);letter-spacing:.07em;text-transform:uppercase;border-radius:4px;padding:3px 5px;flex:none}
+.status .info .tag{background:var(--surface2);color:var(--muted)}
+.status .warn .tag{background:var(--warn);color:#fff}
+.status .ok .tag{background:var(--good);color:#fff}
+.status .err .tag{background:var(--stop);color:#fff}
+.status code{font-family:var(--mono);font-size:12px}
+
+@media (max-width:860px){
+  body{padding-block:8px}
+  #board{height:auto;min-width:620px}
+  .tabs{display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:10px}
+  .tabs button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font-weight:600;color:var(--muted);cursor:pointer}
+  .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .split{grid-template-columns:minmax(0,1fr)}
+  .split[data-tab="blocks"] #paneCircuit,.split[data-tab="circuit"] #paneBlocks{display:none}
+  .palette{position:absolute;z-index:20;left:0;top:0;bottom:0;transform:translateX(-102%);transition:transform .18s;box-shadow:6px 0 18px rgba(0,0,0,.25)}
+  .palette.open{transform:none}
+  .pal-toggle{display:inline-flex;position:absolute;z-index:21;right:10px;bottom:10px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:99px;padding:10px 16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  .lesson .hint{font-size:12px}
+  .field.speed{display:none}
+}
+@media (prefers-reduced-motion:reduce){.palette{transition:none}}
+</style>
+
+<div id="app">
+  <header class="bar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="var(--accent)"/><path d="M17.5 5 9 18h6l-1 9 9-13h-6z" fill="var(--accent-ink)"/></svg>
+      <span>Al's Simulator</span>
+    </div>
+    <label class="field">Lesson <select id="lesson"></select></label>
+    <label class="field speed">Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+    <div class="spacer"></div>
+    <button class="btn" id="reset" title="Reload this lesson's starting blocks and circuit">Reset lesson</button>
+    <button class="btn run" id="run"><svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span>Run</span></button>
+  </header>
+
+  <section class="lesson" id="lessonCard"></section>
+
+  <nav class="tabs" id="tabs" aria-label="Switch view">
+    <button data-tab="blocks" aria-selected="true">Blocks</button>
+    <button data-tab="circuit" aria-selected="false">Circuit</button>
+  </nav>
+
+  <main class="split" id="split" data-tab="blocks">
+    <section class="pane" id="paneBlocks" aria-label="Block editor">
+      <div class="blocks-wrap">
+        <aside class="palette" id="palette" aria-label="Block palette"></aside>
+        <div class="ws" id="ws"><div class="ws-canvas" id="wsCanvas"></div><div class="ws-empty" id="wsEmpty" hidden>Drag blocks here from the palette. Drop a block back on the palette to delete it.</div></div>
+        <button class="pal-toggle" id="palToggle">+ Blocks</button>
+      </div>
+    </section>
+
+    <section class="pane" id="paneCircuit" aria-label="Circuit board">
+      <div class="tray" id="tray">
+        <span class="t-h">Parts</span>
+        <button class="tray-item" data-type="led" data-color="red"><span class="dot" style="background:#e53935"></span>LED</button>
+        <button class="tray-item" data-type="led" data-color="green"><span class="dot" style="background:#2fb344"></span>LED</button>
+        <button class="tray-item" data-type="led" data-color="yellow"><span class="dot" style="background:#f6c000"></span>LED</button>
+        <button class="tray-item" data-type="led" data-color="blue"><span class="dot" style="background:#2f7df6"></span>LED</button>
+        <button class="tray-item" data-type="res"><span class="res-ico"></span>Resistor</button>
+        <button class="tray-item" data-type="btn"><span class="btn-ico"></span>Button</button>
+      </div>
+      <div class="board-wrap" id="boardWrap"><svg id="board" viewBox="0 0 670 540" role="img" aria-label="Arduino Uno and breadboard"></svg></div>
+      <div class="inspector" id="inspector"></div>
+      <ul class="status" id="status"></ul>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+'use strict';
+/* =====================================================================
+   helpers
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.textContent = html; return e; };
+const SVGNS = 'http://www.w3.org/2000/svg';
+const sv = (tag, attrs = {}, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+let uid = 1; const nid = () => 'n' + (uid++);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+/* =====================================================================
+   BLOCK DEFINITIONS
+   ===================================================================== */
+const PIN_OPTS = ['D2','D3','D4','D5','D6','D7','D8','D9','D10','D11','D12','D13'];
+const T = v => ({ t: 'text', v });
+const DEFS = {
+  start:     { shape: 'hat',  cat: 'control', parts: [T('when Arduino starts')] },
+  forever:   { shape: 'c', cap: true, cat: 'control', parts: [T('forever')], mouths: 1 },
+  repeat:    { shape: 'c', cat: 'control', parts: [T('repeat'), { t: 'num', n: 'times', def: 10 }, T('times')], mouths: 1 },
+  if:        { shape: 'c', cat: 'control', parts: [T('if'), { t: 'bool', n: 'cond' }, T('then')], mouths: 1 },
+  ifelse:    { shape: 'c', cat: 'control', parts: [T('if'), { t: 'bool', n: 'cond' }, T('then')], mouths: 2, elseLabel: 'else' },
+  wait:      { shape: 'stmt', cat: 'control', parts: [T('wait'), { t: 'num', n: 'ms', def: 1000 }, T('ms')] },
+  waituntil: { shape: 'stmt', cat: 'control', parts: [T('wait until'), { t: 'bool', n: 'cond' }] },
+  pinmode:   { shape: 'stmt', cat: 'pins', parts: [T('set pin'), { t: 'enum', n: 'pin', opts: PIN_OPTS, def: 'D13' }, T('to'), { t: 'enum', n: 'mode', opts: ['OUTPUT','INPUT','INPUT_PULLUP'], def: 'OUTPUT' }] },
+  write:     { shape: 'stmt', cat: 'pins', parts: [T('write pin'), { t: 'enum', n: 'pin', opts: PIN_OPTS, def: 'D13' }, T('to'), { t: 'level', n: 'val', def: 'HIGH' }] },
+  read:      { shape: 'val',  cat: 'pins', parts: [T('read pin'), { t: 'enum', n: 'pin', opts: PIN_OPTS, def: 'D2' }] },
+  pinis:     { shape: 'bool', cat: 'pins', parts: [T('pin'), { t: 'enum', n: 'pin', opts: PIN_OPTS, def: 'D2' }, T('is'), { t: 'enum', n: 'lvl', opts: ['HIGH','LOW'], def: 'LOW' }] },
+  cmp:       { shape: 'bool', cat: 'logic', parts: [{ t: 'num', n: 'a', def: 0 }, { t: 'enum', n: 'op', opts: ['=','≠','<','>'], def: '=' }, { t: 'num', n: 'b', def: 0 }] },
+  and:       { shape: 'bool', cat: 'logic', parts: [{ t: 'bool', n: 'a' }, T('and'), { t: 'bool', n: 'b' }] },
+  or:        { shape: 'bool', cat: 'logic', parts: [{ t: 'bool', n: 'a' }, T('or'), { t: 'bool', n: 'b' }] },
+  not:       { shape: 'bool', cat: 'logic', parts: [T('not'), { t: 'bool', n: 'a' }] },
+};
+const CATS = [
+  { name: 'Control', types: ['start','forever','repeat','if','ifelse','wait','waituntil'] },
+  { name: 'Pins',    types: ['pinmode','write','read','pinis'] },
+  { name: 'Logic',   types: ['cmp','and','or','not'] },
+];
+const isRep = d => d.shape === 'val' || d.shape === 'bool';
+function mk(type, args = {}) {
+  const d = DEFS[type];
+  const b = { id: nid(), type, args: {}, next: null, mouths: [] };
+  for (const p of d.parts) if (p.n) b.args[p.n] = (p.n in args) ? args[p.n] : (p.t === 'bool' ? null : p.def);
+  for (let i = 0; i < (d.mouths || 0); i++) b.mouths.push(null);
+  return b;
+}
+const chain = (...bs) => { for (let i = 0; i < bs.length - 1; i++) bs[i].next = bs[i + 1]; return bs[0]; };
+const defaultFor = (type, name) => { const p = DEFS[type].parts.find(x => x.n === name); return p.t === 'bool' ? null : p.def; };
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+const ws = { stacks: [] };             // [{id,x,y,block}]
+const C = { parts: [], wires: [] };    // circuit
+const pins = {};                       // runtime pin state
+PIN_OPTS.forEach(p => pins[p] = { mode: 'INPUT', level: 0 });
+const run = { on: false, token: 0, timers: new Set(), speed: 1, finished: false };
+let selected = null;                   // {kind:'part'|'wire', id}
+let currentLesson = 'blink';
+let sim = { pinV: {}, ledI: {}, pinI: {}, i5: 0, warn: [] };
+let dirtySim = true, dirtyRender = true;
+let idx = {};
+
+/* =====================================================================
+   BLOCK EDITOR: rendering
+   ===================================================================== */
+const palette = $('#palette'), wsEl = $('#ws'), canvas = $('#wsCanvas');
+
+function reindex() {
+  idx = {};
+  const walk = (b, par) => {
+    let cur = b, parent = par;
+    while (cur) {
+      idx[cur.id] = { b: cur, parent };
+      for (const k in cur.args) { const a = cur.args[k]; if (a && typeof a === 'object') walk(a, { kind: 'arg', owner: cur, name: k }); }
+      cur.mouths.forEach((m, i) => { if (m) walk(m, { kind: 'mouth', owner: cur, i }); });
+      parent = { kind: 'next', owner: cur };
+      cur = cur.next;
+    }
+  };
+  for (const st of ws.stacks) walk(st.block, { kind: 'top', stack: st });
+}
+
+function renderParts(b) {
+  const d = DEFS[b.type], frag = document.createDocumentFragment();
+  for (const p of d.parts) {
+    if (p.t === 'text') { frag.appendChild(el('span', 'lbl', p.v)); continue; }
+    const v = b.args[p.n];
+    const slot = el('span', 'slot');
+    slot.dataset.owner = b.id; slot.dataset.arg = p.n; slot.dataset.type = p.t;
+    if (v && typeof v === 'object') {
+      slot.classList.add('filled'); slot.appendChild(renderBlock(v));
+    } else if (p.t === 'num') {
+      slot.classList.add('num');
+      const inp = el('input'); inp.type = 'number'; inp.value = v; inp.setAttribute('aria-label', p.n);
+      inp.style.width = Math.max(5, String(v).length + 2) + 'ch';
+      inp.addEventListener('input', () => { b.args[p.n] = inp.value === '' ? 0 : Number(inp.value); inp.style.width = Math.max(5, inp.value.length + 2) + 'ch'; save(); });
+      slot.appendChild(inp);
+    } else if (p.t === 'enum' || p.t === 'level') {
+      slot.classList.add(p.t === 'enum' ? 'enum' : 'level');
+      const sel = el('select'); sel.setAttribute('aria-label', p.n);
+      for (const o of (p.t === 'level' ? ['HIGH', 'LOW'] : p.opts)) { const op = el('option', '', o); op.value = o; if (o === v) op.selected = true; sel.appendChild(op); }
+      sel.addEventListener('change', () => { b.args[p.n] = sel.value; save(); });
+      slot.appendChild(sel);
+    } else if (p.t === 'bool') {
+      slot.classList.add('bool');
+    }
+    frag.appendChild(slot);
+  }
+  return frag;
+}
+function renderBlock(b) {
+  const d = DEFS[b.type];
+  const e = el('div', `blk ${d.shape} cat-${d.cat}${d.cap ? ' cap' : ''}`);
+  e.dataset.id = b.id;
+  const row = el('div', 'row'); row.appendChild(renderParts(b)); e.appendChild(row);
+  if (d.shape === 'c') {
+    b.mouths.forEach((m, i) => {
+      if (i === 1) e.appendChild(el('div', 'row else', d.elseLabel));
+      const mo = el('div', 'mouth'); mo.dataset.owner = b.id; mo.dataset.i = i;
+      if (m) mo.appendChild(renderChain(m));
+      e.appendChild(mo);
+    });
+    e.appendChild(el('div', 'foot'));
+  }
+  return e;
+}
+function renderChain(b) {
+  const f = document.createDocumentFragment();
+  for (let cur = b; cur; cur = cur.next) f.appendChild(renderBlock(cur));
+  return f;
+}
+function renderWS() {
+  reindex();
+  canvas.textContent = '';
+  for (const st of ws.stacks) {
+    const w = el('div', 'stack'); w.style.left = st.x + 'px'; w.style.top = st.y + 'px'; w.dataset.stack = st.id;
+    w.appendChild(renderChain(st.block)); canvas.appendChild(w);
+  }
+  $('#wsEmpty').hidden = ws.stacks.length > 0;
+  if (run.on && runningId) markRunning(runningId);
+}
+function buildPalette() {
+  palette.textContent = '';
+  for (const c of CATS) {
+    palette.appendChild(el('div', 'pal-h', c.name));
+    for (const t of c.types) { const it = el('div', 'pal-item'); it.dataset.type = t; it.appendChild(renderBlock(mk(t))); palette.appendChild(it); }
+  }
+}
+
+/* =====================================================================
+   BLOCK EDITOR: dragging
+   ===================================================================== */
+let pending = null, drag = null, snapEl = null;
+
+function detach(info) {
+  const p = info.parent;
+  if (p.kind === 'top') ws.stacks.splice(ws.stacks.indexOf(p.stack), 1);
+  else if (p.kind === 'next') p.owner.next = null;
+  else if (p.kind === 'mouth') p.owner.mouths[p.i] = null;
+  else if (p.kind === 'arg') p.owner.args[p.name] = defaultFor(p.owner.type, p.name);
+}
+function tailOf(b) { let t = b; while (t.next) t = t.next; return t; }
+
+wsEl.addEventListener('pointerdown', e => {
+  if (e.button > 0 || e.target.closest('input,select')) return;
+  const be = e.target.closest('.blk'); if (!be) return;
+  const info = idx[be.dataset.id]; if (!info) return;
+  const r = be.getBoundingClientRect();
+  pending = { kind: 'ws', id: be.dataset.id, x0: e.clientX, y0: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, pid: e.pointerId };
+  window.addEventListener('pointermove', onPendingMove);
+  window.addEventListener('pointerup', onPendingUp);
+  window.addEventListener('pointercancel', onPendingUp);
+});
+palette.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  const it = e.target.closest('.pal-item'); if (!it) return;
+  const be = it.firstChild.getBoundingClientRect();
+  pending = { kind: 'pal', type: it.dataset.type, x0: e.clientX, y0: e.clientY, ox: e.clientX - be.left, oy: e.clientY - be.top, pid: e.pointerId, touch: e.pointerType === 'touch' };
+  window.addEventListener('pointermove', onPendingMove);
+  window.addEventListener('pointerup', onPendingUp);
+  window.addEventListener('pointercancel', onPendingUp);
+});
+function onPendingMove(e) {
+  if (!pending) return;
+  const dx = e.clientX - pending.x0, dy = e.clientY - pending.y0;
+  if (Math.hypot(dx, dy) < 4) return;
+  const p = pending; pending = null;
+  window.removeEventListener('pointermove', onPendingMove);
+  window.removeEventListener('pointerup', onPendingUp);
+  window.removeEventListener('pointercancel', onPendingUp);
+  let block;
+  if (p.kind === 'pal') {
+    if (p.touch && Math.abs(dy) > Math.abs(dx)) return;      // vertical swipe = scroll the palette
+    block = mk(p.type); palette.classList.remove('open');
+  } else {
+    const info = idx[p.id]; block = info.b; detach(info); renderWS();
+  }
+  startDrag(block, p.ox, p.oy, e);
+}
+function onPendingUp() {
+  pending = null;
+  window.removeEventListener('pointermove', onPendingMove);
+  window.removeEventListener('pointerup', onPendingUp);
+  window.removeEventListener('pointercancel', onPendingUp);
+}
+function startDrag(block, ox, oy, e) {
+  const f = el('div', 'float');
+  f.appendChild(renderChain(block));
+  document.body.appendChild(f);
+  drag = { block, ox, oy, f, target: null };
+  moveDrag(e);
+  window.addEventListener('pointermove', moveDrag);
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+}
+function moveDrag(e) {
+  if (!drag) return;
+  drag.f.style.left = (e.clientX - drag.ox) + 'px';
+  drag.f.style.top = (e.clientY - drag.oy) + 'px';
+  drag.ptr = { x: e.clientX, y: e.clientY };
+  drag.target = findTarget();
+  showTarget();
+}
+function findTarget() {
+  const b = drag.block, d = DEFS[b.type], ptr = drag.ptr;
+  if (isRep(d)) {
+    let best = null;
+    for (const s of $$('.slot', canvas)) {
+      if (s.classList.contains('enum')) continue;
+      const r = s.getBoundingClientRect();
+      if (ptr.x >= r.left - 6 && ptr.x <= r.right + 6 && ptr.y >= r.top - 8 && ptr.y <= r.bottom + 8) {
+        const area = r.width * r.height;
+        if (!best || area < best.area) best = { kind: 'slot', owner: idx[s.dataset.owner]?.b, name: s.dataset.arg, el: s, area };
+      }
+    }
+    return best && best.owner ? best : null;
+  }
+  const fr = drag.f.getBoundingClientRect();
+  const tail = tailOf(b), tailCap = DEFS[tail.type].cap, headHat = d.shape === 'hat';
+  const cands = [];
+  for (const be of $$('.blk', canvas)) {
+    const info = idx[be.dataset.id]; if (!info) continue;
+    const bd = DEFS[info.b.type]; if (isRep(bd)) continue;
+    if (headHat) continue;                                     // a hat has no previous connection
+    const r = be.getBoundingClientRect();
+    if (!bd.cap && !(tailCap && info.b.next)) cands.push({ kind: 'next', owner: info.b, x: r.left, y: r.bottom, ref: 'top' });
+    if (bd.shape === 'c') {
+      const mouths = [...be.children].filter(c => c.classList.contains('mouth'));
+      mouths.forEach((mo, i) => {
+        if (tailCap && info.b.mouths[i]) return;
+        const mr = mo.getBoundingClientRect();
+        cands.push({ kind: 'mouth', owner: info.b, i, x: mr.left, y: mr.top, ref: 'top' });
+      });
+    }
+    if (info.parent.kind === 'top' && bd.shape !== 'hat' && !tailCap) cands.push({ kind: 'above', stack: info.parent.stack, x: r.left, y: r.top, ref: 'bottom' });
+  }
+  let best = null;
+  for (const c of cands) {
+    const dd = Math.hypot(fr.left - c.x, (c.ref === 'bottom' ? fr.bottom : fr.top) - c.y);
+    if (dd < 30 && (!best || dd < best.dd)) best = { ...c, dd };
+  }
+  return best;
+}
+function showTarget() {
+  $$('.slot.hot').forEach(s => s.classList.remove('hot'));
+  if (snapEl) { snapEl.remove(); snapEl = null; }
+  const t = drag.target; if (!t) return;
+  if (t.kind === 'slot') { t.el.classList.add('hot'); return; }
+  snapEl = el('div', 'snap-line'); snapEl.style.left = t.x + 'px'; snapEl.style.top = (t.y - 2) + 'px'; document.body.appendChild(snapEl);
+}
+function endDrag(e) {
+  window.removeEventListener('pointermove', moveDrag);
+  window.removeEventListener('pointerup', endDrag);
+  window.removeEventListener('pointercancel', endDrag);
+  if (!drag) return;
+  const { block, target, f } = drag;
+  const fr = f.getBoundingClientRect();
+  const ptr = { x: e.clientX, y: e.clientY };
+  f.remove(); if (snapEl) { snapEl.remove(); snapEl = null; }
+  $$('.slot.hot').forEach(s => s.classList.remove('hot'));
+  drag = null;
+  const wr = wsEl.getBoundingClientRect(), cr = canvas.getBoundingClientRect(), pr = palette.getBoundingClientRect();
+  const overPalette = palette.offsetParent && ptr.x >= pr.left && ptr.x <= pr.right && ptr.y >= pr.top && ptr.y <= pr.bottom;
+  const outside = ptr.x < wr.left || ptr.x > wr.right || ptr.y < wr.top || ptr.y > wr.bottom;
+  const newStack = (x, y, bl) => ws.stacks.push({ id: nid(), x: Math.max(4, Math.round(x)), y: Math.max(4, Math.round(y)), block: bl });
+  if (overPalette || (outside && !target)) { /* deleted */ }
+  else if (!target) newStack(fr.left - cr.left, fr.top - cr.top, block);
+  else if (target.kind === 'slot') {
+    const old = target.owner.args[target.name];
+    if (old && typeof old === 'object') newStack(fr.left - cr.left + 24, fr.top - cr.top + 28, old);
+    target.owner.args[target.name] = block;
+  } else if (target.kind === 'next') { tailOf(block).next = target.owner.next; target.owner.next = block; }
+  else if (target.kind === 'mouth') { tailOf(block).next = target.owner.mouths[target.i]; target.owner.mouths[target.i] = block; }
+  else if (target.kind === 'above') { tailOf(block).next = target.stack.block; target.stack.block = block; target.stack.x = Math.round(fr.left - cr.left); target.stack.y = Math.round(fr.top - cr.top); }
+  renderWS(); save();
+}
+
+$('#palToggle').addEventListener('click', () => palette.classList.toggle('open'));
+
+/* =====================================================================
+   INTERPRETER (async tree walker, highlights the running block)
+   ===================================================================== */
+class Stop {}
+let runningId = null;
+function markRunning(id) {
+  runningId = id;
+  const old = $('.blk.running', canvas); if (old) old.classList.remove('running');
+  const n = canvas.querySelector(`[data-id="${id}"]`); if (n) n.classList.add('running');
+}
+function sleep(ms) {
+  return new Promise((res, rej) => {
+    const h = { rej };
+    h.t = setTimeout(() => { run.timers.delete(h); res(); }, Math.max(0, ms) / run.speed);
+    run.timers.add(h);
+  });
+}
+const truthy = v => v === true || v === 'HIGH' || (typeof v === 'number' && v !== 0);
+function ev(v) { return (v && typeof v === 'object') ? evalRep(v) : v; }
+function evalRep(b) {
+  switch (b.type) {
+    case 'read': return readPin(b.args.pin);
+    case 'pinis': return readPin(b.args.pin) === (b.args.lvl === 'HIGH' ? 1 : 0);
+    case 'cmp': { const a = num(ev(b.args.a)), c = num(ev(b.args.b)); switch (b.args.op) { case '=': return a === c; case '≠': return a !== c; case '<': return a < c; default: return a > c; } }
+    case 'and': return truthy(ev(b.args.a)) && truthy(ev(b.args.b));
+    case 'or':  return truthy(ev(b.args.a)) || truthy(ev(b.args.b));
+    case 'not': return !truthy(ev(b.args.a));
+  }
+  return 0;
+}
+function readPin(p) { ensureSolved(); return sim.pinV[p] >= 2.5 ? 1 : 0; }
+async function execChain(b, tok) {
+  for (let cur = b; cur; cur = cur.next) { if (tok !== run.token) throw new Stop(); await execBlock(cur, tok); }
+}
+async function execBlock(b, tok) {
+  markRunning(b.id);
+  const a = b.args;
+  switch (b.type) {
+    case 'pinmode': pins[a.pin].mode = a.mode; markSim(); break;
+    case 'write': pins[a.pin].level = truthy(ev(a.val)) ? 1 : 0; markSim(); break;
+    case 'wait': await sleep(num(ev(a.ms))); break;
+    case 'waituntil': while (!truthy(ev(a.cond))) { await sleep(10); if (tok !== run.token) throw new Stop(); } break;
+    case 'forever': for (;;) { await execChain(b.mouths[0], tok); await sleep(0); }
+    case 'repeat': { const n = Math.floor(num(ev(a.times))); for (let i = 0; i < n; i++) { await execChain(b.mouths[0], tok); await sleep(0); } break; }
+    case 'if': if (truthy(ev(a.cond))) await execChain(b.mouths[0], tok); break;
+    case 'ifelse': await execChain(truthy(ev(a.cond)) ? b.mouths[0] : b.mouths[1], tok); break;
+  }
+}
+function resetPins() { PIN_OPTS.forEach(p => { pins[p].mode = 'INPUT'; pins[p].level = 0; }); markSim(); }
+function startProgram() {
+  stopProgram(true);
+  C.parts.forEach(p => { p.burned = false; });
+  const hats = ws.stacks.filter(s => s.block.type === 'start');
+  if (!hats.length) { setStatus([{ k: 'warn', t: 'Add a “when Arduino starts” block, then put your blocks under it.' }]); return; }
+  run.on = true; run.finished = false; const tok = ++run.token;
+  setRunBtn(); markSim();
+  let live = hats.length;
+  hats.forEach(h => {
+    execChain(h.block.next, tok).then(() => { if (tok === run.token && --live === 0) { run.finished = true; run.on = false; setRunBtn(); clearRunning(); markSim(); } })
+      .catch(err => { if (!(err instanceof Stop)) { console.error(err); setStatus([{ k: 'err', t: 'Something went wrong: ' + err.message }]); stopProgram(); } });
+  });
+}
+function clearRunning() { const o = $('.blk.running', canvas); if (o) o.classList.remove('running'); runningId = null; }
+function stopProgram(silent) {
+  run.token++;
+  run.timers.forEach(h => { clearTimeout(h.t); }); run.timers.clear();
+  run.on = false; clearRunning(); resetPins(); setRunBtn();
+}
+function setRunBtn() {
+  const b = $('#run'); b.classList.toggle('on', run.on);
+  b.innerHTML = run.on ? '<svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1" fill="currentColor"/></svg><span>Stop</span>' : '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span>Run</span>';
+}
+$('#run').addEventListener('click', () => run.on ? stopProgram() : startProgram());
+$('#speed').addEventListener('change', e => { run.speed = Number(e.target.value); });
+
+/* =====================================================================
+   CIRCUIT GEOMETRY
+   ===================================================================== */
+const PITCH = 18, X0 = 74, COLS = 30, RAILN = 25;
+const ROWY = [272, 290, 308, 326, 344, 384, 402, 420, 438, 456];
+const RAILY = [228, 242, 486, 500];
+const holeXY = (c, r) => ({ x: X0 + PITCH * c, y: ROWY[r] });
+const railXY = (k, i) => ({ x: X0 + PITCH * (i + Math.floor(i / 5)), y: RAILY[k] });
+const PINXY = {};
+PIN_OPTS.forEach((p, i) => PINXY['pin:' + p] = { x: 190 + 24 * i, y: 156, label: p });
+PINXY['pin:GND'] = { x: 478, y: 156, label: 'GND' };
+PINXY['pin:5V'] = { x: 250, y: 24, label: '5V' };
+PINXY['pin:GND2'] = { x: 274, y: 24, label: 'GND' };
+PINXY['pin:GND3'] = { x: 298, y: 24, label: 'GND' };
+const TERMS = [];   // every connectable point
+for (const t in PINXY) TERMS.push({ t, ...PINXY[t] });
+for (let c = 0; c < COLS; c++) for (let r = 0; r < 10; r++) TERMS.push({ t: `hole:${c}:${r}`, ...holeXY(c, r) });
+for (let k = 0; k < 4; k++) for (let i = 0; i < RAILN; i++) TERMS.push({ t: `rail:${k}:${i}`, ...railXY(k, i) });
+const TERMMAP = Object.fromEntries(TERMS.map(t => [t.t, t]));
+const termPos = t => TERMMAP[t];
+
+const LEGS = {
+  led: [[[0,0],[1,0]], [[0,0],[0,1]], [[1,0],[0,0]], [[0,1],[0,0]]],
+  res: [[[0,0],[4,0]], [[0,0],[0,4]]],
+  btn: [[[0,0],[2,0],[0,1],[2,1]]],
+};
+const legOffsets = p => LEGS[p.type][p.o % LEGS[p.type].length];
+const LEDCOL = { red: '#e53935', green: '#2fb344', yellow: '#f6c000', blue: '#2f7df6' };
+const LEDVF = { red: 1.9, green: 2.1, yellow: 2.0, blue: 3.0 };
+const OHMS = [100, 220, 330, 470, 1000, 2200, 4700, 10000, 100000];
+const fmtOhm = o => o >= 1000 ? (o / 1000) + 'kΩ' : o + 'Ω';
+
+function legPositions(p) {
+  return legOffsets(p).map(([dc, dr]) => {
+    if (p.hole) { const c = p.hole.c + dc, r = p.hole.r + dr; return { ...holeXY(c, r), hole: { c, r } }; }
+    return { x: p.x + dc * PITCH, y: p.y + dr * PITCH, hole: null };
+  });
+}
+function anchorXY(p) { const L = legPositions(p); const offs = legOffsets(p); let mx = Infinity, my = Infinity; L.forEach((l, i) => { mx = Math.min(mx, l.x - offs[i][0] * 0); }); return p.hole ? holeXY(p.hole.c, p.hole.r) : { x: p.x, y: p.y }; }
+function occupied(skipId) {
+  const s = new Set();
+  for (const q of C.parts) if (q.id !== skipId && q.hole) for (const l of legPositions(q)) s.add(l.hole.c + ':' + l.hole.r);
+  return s;
+}
+function trySnap(p, pos) {
+  const occ = occupied(p.id), offs = legOffsets(p);
+  let best = null;
+  for (let c = 0; c < COLS; c++) for (let r = 0; r < 10; r++) {
+    if (p.type === 'btn' && r !== 4) continue;
+    const h = holeXY(c, r), d = Math.hypot(h.x - pos.x, h.y - pos.y);
+    if (d > 15 || (best && d >= best.d)) continue;
+    let ok = true;
+    for (const [dc, dr] of offs) { const cc = c + dc, rr = r + dr; if (cc < 0 || cc >= COLS || rr < 0 || rr > 9 || occ.has(cc + ':' + rr)) { ok = false; break; } }
+    if (ok) best = { c, r, d };
+  }
+  return best ? { c: best.c, r: best.r } : null;
+}
+
+/* =====================================================================
+   CIRCUIT SOLVER  (nodal analysis, LEDs as piecewise-linear diodes)
+   ===================================================================== */
+function nodeOfTerm(t) {
+  if (t.startsWith('pin:')) { const n = t.slice(4); return n.startsWith('GND') ? 'GND' : n === '5V' ? 'V5' : 'pin:' + n; }
+  const [k, a, b] = t.split(':');
+  return k === 'hole' ? `bb:${a}:${(+b) < 5 ? 0 : 1}` : `rail:${a}`;
+}
+function legNodes(p) { return legPositions(p).map((l, i) => l.hole ? nodeOfTerm(`hole:${l.hole.c}:${l.hole.r}`) : `loose:${p.id}:${i}`); }
+function solveLinear(A, b) {
+  const n = b.length;
+  for (let i = 0; i < n; i++) {
+    let m = i; for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r;
+    if (m !== i) { [A[i], A[m]] = [A[m], A[i]]; [b[i], b[m]] = [b[m], b[i]]; }
+    const pv = A[i][i] || 1e-18;
+    for (let r = i + 1; r < n; r++) { const f = A[r][i] / pv; if (f === 0) continue; for (let c = i; c < n; c++) A[r][c] -= f * A[i][c]; b[r] -= f * b[i]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) { let s = b[i]; for (let c = i + 1; c < n; c++) s -= A[i][c] * x[c]; x[i] = s / (A[i][i] || 1e-18); }
+  return x;
+}
+const RD = 8, RPIN = 25, RPULL = 30000, GMIN = 1e-9;
+function solve(depth = 0) {
+  const parent = new Map();
+  const find = a => { if (!parent.has(a)) parent.set(a, a); let r = a; while (parent.get(r) !== r) r = parent.get(r); let x = a; while (parent.get(x) !== r) { const nx = parent.get(x); parent.set(x, r); x = nx; } return r; };
+  const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); };
+  find('GND'); find('V5');
+  for (const w of C.wires) union(nodeOfTerm(w.a), nodeOfTerm(w.b));
+  const legs = new Map();
+  for (const p of C.parts) { const ln = legNodes(p); legs.set(p.id, ln); if (p.type === 'btn') { union(ln[0], ln[1]); union(ln[2], ln[3]); } }
+  const elems = [];
+  for (const p of C.parts) {
+    const ln = legs.get(p.id).map(find);
+    if (p.type === 'res') elems.push({ k: 'g', a: ln[0], b: ln[1], g: 1 / p.ohms });
+    else if (p.type === 'btn') elems.push({ k: 'g', a: ln[0], b: ln[2], g: p.pressed ? 20 : GMIN });
+    else if (p.type === 'led') elems.push({ k: 'led', a: ln[0], b: ln[1], p, vf: LEDVF[p.color] });
+  }
+  const gnd = find('GND');
+  const index = new Map(); let N = 0;
+  const ix = n => { if (n === gnd) return -1; if (!index.has(n)) index.set(n, N++); return index.get(n); };
+  const srcs = [];
+  srcs.push({ node: find('V5'), g: 2, v: 5, key: '5V' });
+  for (const p of PIN_OPTS) {
+    const s = pins[p], node = find('pin:' + p);
+    if (s.mode === 'OUTPUT') srcs.push({ node, g: 1 / RPIN, v: s.level ? 5 : 0, key: p });
+    else if (s.mode === 'INPUT_PULLUP' || (s.mode === 'INPUT' && s.level)) srcs.push({ node, g: 1 / RPULL, v: 5, key: p + 'pu' });
+    else ix(node);
+  }
+  for (const e of elems) { ix(e.a); ix(e.b); }
+  for (const s of srcs) ix(s.node);
+  const leds = elems.filter(e => e.k === 'led');
+  const on = leds.map(() => false);
+  let V = [];
+  const build = () => {
+    const A = Array.from({ length: N }, () => new Float64Array(N)), I = new Float64Array(N);
+    const stamp = (a, b, g) => { const i = ix(a), j = ix(b); if (i >= 0) A[i][i] += g; if (j >= 0) A[j][j] += g; if (i >= 0 && j >= 0) { A[i][j] -= g; A[j][i] -= g; } };
+    for (let i = 0; i < N; i++) A[i][i] += GMIN;
+    for (const e of elems) if (e.k === 'g') stamp(e.a, e.b, e.g);
+    leds.forEach((e, i) => {
+      if (e.p.burned) { stamp(e.a, e.b, GMIN); return; }
+      if (!on[i]) { stamp(e.a, e.b, GMIN); return; }
+      const g = 1 / RD; stamp(e.a, e.b, g);
+      const ia = ix(e.a), ib = ix(e.b);
+      if (ia >= 0) I[ia] += g * e.vf; if (ib >= 0) I[ib] -= g * e.vf;
+    });
+    for (const s of srcs) { const i = ix(s.node); if (i >= 0) { A[i][i] += s.g; I[i] += s.g * s.v; } }
+    return solveLinear(A, Array.from(I));
+  };
+  for (let it = 0; it < 14; it++) {
+    V = build();
+    const vv = n => { const i = ix(n); return i < 0 ? 0 : V[i]; };
+    let changed = false;
+    leds.forEach((e, i) => {
+      if (e.p.burned) return;
+      const d = vv(e.a) - vv(e.b);
+      if (!on[i] && d > e.vf + 0.002) { on[i] = true; changed = true; }
+      else if (on[i] && d < e.vf - 0.002) { on[i] = false; changed = true; }
+    });
+    if (!changed) break;
+  }
+  const vv = n => { const i = ix(n); return i < 0 ? 0 : V[i]; };
+  const out = { pinV: {}, ledI: {}, pinI: {}, i5: 0, warn: [], revLed: {} };
+  for (const p of PIN_OPTS) out.pinV[p] = vv(find('pin:' + p));
+  for (const s of srcs) { const cur = s.g * (s.v - vv(s.node)); if (s.key === '5V') out.i5 = cur; else if (!s.key.endsWith('pu')) out.pinI[s.key] = cur; }
+  let burnedNow = false;
+  leds.forEach((e, i) => {
+    const d = vv(e.a) - vv(e.b);
+    const cur = on[i] && !e.p.burned ? (d - e.vf) / RD : 0;
+    out.ledI[e.p.id] = Math.max(0, cur);
+    if (cur > 0.040 && !e.p.burned) { e.p.burned = true; e.p.burnI = cur; burnedNow = true; }
+    if (!on[i] && !e.p.burned && -d > 1.5) out.revLed[e.p.id] = true;
+  });
+  if (burnedNow && depth < 3) return solve(depth + 1);
+  return out;
+}
+function markSim() { dirtySim = true; }
+function ensureSolved() { if (dirtySim) { sim = solve(); dirtySim = false; updateVisuals(); updateStatus(); } }
+
+/* =====================================================================
+   CIRCUIT RENDERING
+   ===================================================================== */
+const board = $('#board');
+let gParts, gWires, gPreview, onboardL, onboardLhalo;
+const BAND = ['#151515', '#7a4a21', '#d32f2f', '#f57c00', '#fbc02d', '#388e3c', '#1976d2', '#7b1fa2', '#757575', '#fafafa'];
+function bands(o) { let v = o, m = 0; while (v >= 100) { v /= 10; m++; } return [BAND[Math.floor(v / 10)], BAND[Math.floor(v % 10)], BAND[m]]; }
+
+function buildStatic() {
+  board.textContent = '';
+  const defs = sv('defs', {}, board);
+  for (const k in LEDCOL) {
+    const g = sv('radialGradient', { id: 'glow-' + k }, defs);
+    sv('stop', { offset: '0', 'stop-color': LEDCOL[k], 'stop-opacity': '.95' }, g);
+    sv('stop', { offset: '.45', 'stop-color': LEDCOL[k], 'stop-opacity': '.45' }, g);
+    sv('stop', { offset: '1', 'stop-color': LEDCOL[k], 'stop-opacity': '0' }, g);
+  }
+  const bl = sv('radialGradient', { id: 'glow-L' }, defs);
+  sv('stop', { offset: '0', 'stop-color': '#ffb020', 'stop-opacity': '.95' }, bl); sv('stop', { offset: '1', 'stop-color': '#ffb020', 'stop-opacity': '0' }, bl);
+
+  /* breadboard */
+  const bb = sv('g', {}, board);
+  sv('rect', { x: 44, y: 206, width: 582, height: 316, rx: 10, fill: '#f3f1e8', stroke: '#cfc9b6', 'stroke-width': 1.5 }, bb);
+  sv('rect', { x: 54, y: 359, width: 562, height: 10, rx: 3, fill: '#dcd7c6' }, bb);
+  [[0, '#d33'], [1, '#2a6fd6'], [2, '#d33'], [3, '#2a6fd6']].forEach(([k, col]) => {
+    const y = RAILY[k];
+    sv('line', { x1: 56, x2: 614, y1: y - 8, y2: y - 8, stroke: col, 'stroke-width': 1.4, opacity: '.8' }, bb);
+    sv('text', { x: 50, y: y + 3.5, 'font-size': 10, 'font-family': 'JetBrains Mono, monospace', fill: col, 'text-anchor': 'middle' }, bb).textContent = k % 2 ? '−' : '+';
+  });
+  for (let c = 0; c < COLS; c++) {
+    if (c % 5 === 4 || c === 0) { const x = X0 + PITCH * c; const t = sv('text', { x, y: 262, 'font-size': 8.5, 'text-anchor': 'middle', fill: '#8c8672', 'font-family': 'JetBrains Mono, monospace' }, bb); t.textContent = c + 1; }
+  }
+  ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].forEach((l, r) => { sv('text', { x: 56, y: ROWY[r] + 3, 'font-size': 8.5, 'text-anchor': 'middle', fill: '#8c8672', 'font-family': 'JetBrains Mono, monospace' }, bb).textContent = l; });
+  for (const t of TERMS) if (t.t.startsWith('hole') || t.t.startsWith('rail')) sv('rect', { x: t.x - 2.6, y: t.y - 2.6, width: 5.2, height: 5.2, rx: 1.2, fill: '#6f6a58' }, bb);
+
+  /* arduino */
+  const ar = sv('g', {}, board);
+  sv('rect', { x: 100, y: 52, width: 56, height: 52, rx: 3, fill: '#c9ced3', stroke: '#8d949c' }, ar);            // USB
+  sv('rect', { x: 108, y: 60, width: 44, height: 36, rx: 2, fill: '#9aa2aa' }, ar);
+  sv('rect', { x: 130, y: 14, width: 380, height: 152, rx: 8, fill: '#00858a', stroke: '#005f63', 'stroke-width': 2 }, ar);
+  sv('rect', { x: 330, y: 62, width: 88, height: 30, rx: 2, fill: '#1b2226' }, ar);                                 // chip
+  for (let i = 0; i < 14; i++) { sv('rect', { x: 333 + i * 6, y: 58, width: 2.4, height: 4, fill: '#aeb6bd' }, ar); sv('rect', { x: 333 + i * 6, y: 92, width: 2.4, height: 4, fill: '#aeb6bd' }, ar); }
+  sv('text', { x: 374, y: 80, 'font-size': 7.5, 'font-family': 'JetBrains Mono, monospace', fill: '#8fa0a8', 'text-anchor': 'middle' }, ar).textContent = 'ATMEGA328P';
+  sv('text', { x: 175, y: 104, 'font-size': 17, 'font-family': 'Space Grotesk, sans-serif', 'font-weight': 700, fill: '#d6f3f3', 'letter-spacing': 3 }, ar).textContent = 'UNO';
+  sv('text', { x: 175, y: 120, 'font-size': 8.5, 'font-family': 'JetBrains Mono, monospace', fill: '#a8dcdc' }, ar).textContent = 'ARDUINO UNO';
+  sv('rect', { x: 440, y: 52, width: 18, height: 18, rx: 3, fill: '#d9dde0', stroke: '#8d949c' }, ar);
+  sv('circle', { cx: 449, cy: 61, r: 5, fill: '#b8221f' }, ar);
+  sv('rect', { x: 118, y: 14, width: 0, height: 0 }, ar);
+  /* header strips */
+  sv('rect', { x: 178, y: 147, width: 322, height: 19, rx: 2, fill: '#15191c' }, ar);
+  sv('rect', { x: 238, y: 15, width: 72, height: 19, rx: 2, fill: '#15191c' }, ar);
+  for (const t in PINXY) {
+    const p = PINXY[t];
+    sv('rect', { x: p.x - 4.5, y: p.y - 4.5, width: 9, height: 9, rx: 1.5, fill: '#e0b84a' }, ar);
+    sv('rect', { x: p.x - 1.8, y: p.y - 1.8, width: 3.6, height: 3.6, fill: '#3a3320' }, ar);
+    const lab = sv('text', { x: p.x, y: p.y < 100 ? p.y + 22 : p.y - 12, 'font-size': 8.5, 'font-family': 'JetBrains Mono, monospace', fill: '#e6fbfb', 'text-anchor': 'middle' }, ar);
+    lab.textContent = p.label.replace('D', '');
+  }
+  sv('text', { x: 345, y: 134, 'font-size': 8, 'font-family': 'JetBrains Mono, monospace', fill: '#a8dcdc', 'text-anchor': 'middle' }, ar).textContent = 'DIGITAL (PWM ~ not simulated)';
+  sv('text', { x: 274, y: 58, 'font-size': 8, 'font-family': 'JetBrains Mono, monospace', fill: '#a8dcdc', 'text-anchor': 'middle' }, ar).textContent = 'POWER';
+  /* on-board LEDs */
+  sv('circle', { cx: 470, cy: 124, r: 12, fill: 'url(#glow-L)', opacity: 0, class: 'obl-halo' }, ar);
+  onboardLhalo = $('.obl-halo', ar);
+  onboardL = sv('rect', { x: 466, y: 121, width: 8, height: 6, rx: 1.5, fill: '#5a3a10' }, ar);
+  sv('text', { x: 482, y: 127, 'font-size': 8, 'font-family': 'JetBrains Mono, monospace', fill: '#a8dcdc' }, ar).textContent = 'L';
+  sv('rect', { x: 154, y: 125, width: 8, height: 6, rx: 1.5, fill: '#2fe06a' }, ar);
+  sv('text', { x: 166, y: 131, 'font-size': 8, 'font-family': 'JetBrains Mono, monospace', fill: '#a8dcdc' }, ar).textContent = 'ON';
+
+  gParts = sv('g', {}, board); gWires = sv('g', {}, board); gPreview = sv('g', { 'pointer-events': 'none' }, board);
+}
+
+function renderCircuit() {
+  gParts.textContent = ''; gWires.textContent = '';
+  for (const p of C.parts) drawPart(p);
+  for (const w of C.wires) drawWire(w);
+  dirtyRender = false; updateVisuals(); updateInspector();
+}
+function wirePath(a, b) {
+  const dy = Math.abs(b.y - a.y), my = (a.y + b.y) / 2;
+  const bulge = dy < 40 ? 34 : 0;
+  return `M${a.x},${a.y} C${a.x},${my - bulge} ${b.x},${my - bulge} ${b.x},${b.y}`;
+}
+function wireColor(w) {
+  const n = [nodeOfTerm(w.a), nodeOfTerm(w.b)];
+  if (n.includes('GND') || n.some(x => x === 'rail:1' || x === 'rail:3')) return '#262a30';
+  if (n.includes('V5') || n.some(x => x === 'rail:0' || x === 'rail:2')) return '#d93a30';
+  return w.color;
+}
+function drawWire(w) {
+  const a = termPos(w.a), b = termPos(w.b); if (!a || !b) return;
+  const d = wirePath(a, b), g = sv('g', { 'data-wire': w.id }, gWires);
+  const sel = selected && selected.kind === 'wire' && selected.id === w.id;
+  sv('path', { d, fill: 'none', stroke: sel ? '#fff' : '#0008', 'stroke-width': sel ? 8 : 6, 'stroke-linecap': 'round' }, g);
+  if (sel) sv('path', { d, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 7, 'stroke-linecap': 'round', opacity: .9 }, g);
+  sv('path', { d, fill: 'none', stroke: wireColor(w), 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
+  sv('path', { d, fill: 'none', stroke: '#fff3', 'stroke-width': 1, 'stroke-linecap': 'round', transform: 'translate(0,-1)' }, g);
+  for (const q of [a, b]) { sv('circle', { cx: q.x, cy: q.y, r: 4.6, fill: wireColor(w), stroke: '#0008', 'stroke-width': 1 }, g); }
+  sv('path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 14, 'stroke-linecap': 'round', class: 'touch-none', style: 'cursor:pointer' }, g);
+}
+function drawPart(p) {
+  const L = legPositions(p);
+  const sel = selected && selected.kind === 'part' && selected.id === p.id;
+  const g = sv('g', { 'data-part': p.id, class: 'touch-none', style: 'cursor:grab' }, gParts);
+  g.dataset.type = p.type;
+  if (p.type === 'led') drawLED(g, p, L, sel);
+  else if (p.type === 'res') drawRes(g, p, L, sel);
+  else drawBtn(g, p, L, sel);
+}
+function drawLED(g, p, L, sel) {
+  const a = L[0], c = L[1], mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2, col = LEDCOL[p.color];
+  g.dataset.cx = mx; g.dataset.cy = my;
+  sv('line', { x1: a.x, y1: a.y, x2: mx, y2: my, stroke: '#b4bac2', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
+  sv('line', { x1: c.x, y1: c.y, x2: mx, y2: my, stroke: '#b4bac2', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
+  if (sel) sv('circle', { cx: mx, cy: my, r: 15.5, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-dasharray': '3 3' }, g);
+  sv('circle', { cx: mx, cy: my, r: 24, fill: `url(#glow-${p.color})`, opacity: 0, class: 'glow', 'pointer-events': 'none' }, g);
+  if (p.burned) {
+    sv('circle', { cx: mx, cy: my, r: 10.5, fill: '#2a2320', stroke: '#111', 'stroke-width': 1.2 }, g);
+    sv('path', { d: `M${mx - 6},${my - 4} L${mx - 1},${my} L${mx - 3},${my + 5} M${mx + 2},${my - 6} L${mx + 5},${my + 2}`, stroke: '#7d6a5c', 'stroke-width': 1.4, fill: 'none' }, g);
+    for (const [dx, dy, r] of [[-6, -17, 3.4], [4, -23, 4.4], [-2, -31, 3.2]]) sv('circle', { cx: mx + dx, cy: my + dy, r, fill: '#8d949c', opacity: .45 }, g);
+  } else {
+    sv('circle', { cx: mx, cy: my, r: 10.5, fill: col, opacity: .32, stroke: col, 'stroke-width': 1.2, class: 'dome-base' }, g);
+    sv('circle', { cx: mx, cy: my, r: 8.2, fill: col, opacity: .62, class: 'dome' }, g);
+    sv('path', { d: `M${mx - 5},${my - 3.5} A6,6 0 0 1 ${mx + 1},${my - 6.4}`, stroke: '#fff', 'stroke-width': 1.6, 'stroke-linecap': 'round', fill: 'none', opacity: .75 }, g);
+  }
+  // polarity: flat side on the cathode, "+" near the anode
+  const dx = c.x - a.x, dy = c.y - a.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+  sv('line', { x1: mx + ux * 9.4 - uy * 6, y1: my + uy * 9.4 + ux * 6, x2: mx + ux * 9.4 + uy * 6, y2: my + uy * 9.4 - ux * 6, stroke: '#0006', 'stroke-width': 1.6 }, g);
+  sv('text', { x: mx - ux * 17 - (Math.abs(ux) > .5 ? 0 : 7), y: my - uy * 17 + 3 - (Math.abs(ux) > .5 ? 14 : 0), 'font-size': 10, 'font-weight': 700, fill: '#5a6670', 'text-anchor': 'middle', 'font-family': 'JetBrains Mono, monospace' }, g).textContent = '+';
+  sv('text', { x: mx, y: my + 34, 'font-size': 9.5, 'font-family': 'JetBrains Mono, monospace', fill: '#222', 'text-anchor': 'middle', class: 'ma', 'font-weight': 600 }, g);
+  sv('circle', { cx: mx, cy: my, r: 13, fill: 'transparent', 'data-hit': 1 }, g);
+  for (const q of L) sv('circle', { cx: q.x, cy: q.y, r: 2.2, fill: '#8a9099' }, g);
+  if (!p.hole) loose(g, mx, my);
+}
+function loose(g, x, y) { sv('text', { x, y: y - 18, 'font-size': 8, 'text-anchor': 'middle', fill: '#b4540a', 'font-family': 'JetBrains Mono, monospace', 'font-weight': 600 }, g).textContent = 'not plugged in'; }
+function drawRes(g, p, L, sel) {
+  const a = L[0], b = L[1], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+  const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, len = Math.hypot(b.x - a.x, b.y - a.y);
+  const inner = sv('g', { transform: `translate(${mx},${my}) rotate(${ang})` }, g);
+  sv('line', { x1: -len / 2, y1: 0, x2: len / 2, y2: 0, stroke: '#b4bac2', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, inner);
+  if (sel) sv('rect', { x: -23, y: -10, width: 46, height: 20, rx: 6, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-dasharray': '3 3' }, inner);
+  sv('rect', { x: -18, y: -6, width: 36, height: 12, rx: 5.5, fill: '#dcc08f', stroke: '#a88957', 'stroke-width': 1 }, inner);
+  const bd = bands(p.ohms);
+  [[-11, bd[0]], [-5, bd[1]], [1, bd[2]], [11, '#c9a227']].forEach(([x, c]) => sv('rect', { x: x - 1.8, y: -6, width: 3.6, height: 12, fill: c }, inner));
+  sv('rect', { x: -16, y: -5, width: 28, height: 2, rx: 1, fill: '#fff', opacity: .25 }, inner);
+  sv('text', { x: mx, y: my - 12, 'font-size': 9.5, 'font-family': 'JetBrains Mono, monospace', fill: '#222', 'text-anchor': 'middle', 'font-weight': 600 }, g).textContent = fmtOhm(p.ohms);
+  sv('rect', { x: mx - 20, y: my - 9, width: 40, height: 18, fill: 'transparent', transform: `rotate(${ang} ${mx} ${my})` }, g);
+  for (const q of L) sv('circle', { cx: q.x, cy: q.y, r: 2.2, fill: '#8a9099' }, g);
+  if (!p.hole) loose(g, mx, my + 4);
+}
+function drawBtn(g, p, L, sel) {
+  const xs = L.map(l => l.x), ys = L.map(l => l.y);
+  const x0 = Math.min(...xs) - 9, x1 = Math.max(...xs) + 9, y0 = Math.min(...ys) - 9, y1 = Math.max(...ys) + 9;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  if (sel) sv('rect', { x: x0 - 4, y: y0 - 4, width: x1 - x0 + 8, height: y1 - y0 + 8, rx: 8, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-dasharray': '3 3' }, g);
+  for (const q of L) sv('rect', { x: q.x - 2, y: q.y - 11, width: 4, height: 22, fill: '#aeb4bb', display: 'none' }, g);
+  sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 5, fill: '#3b414b', stroke: '#1d2026', 'stroke-width': 1.4 }, g);
+  sv('rect', { x: x0 + 3, y: y0 + 3, width: x1 - x0 - 6, height: y1 - y0 - 6, rx: 3, fill: 'none', stroke: '#ffffff18' }, g);
+  for (const q of L) sv('circle', { cx: q.x, cy: q.y, r: 3.3, fill: '#c3c8ce', stroke: '#6f757d' }, g);
+  sv('circle', { cx: cx, cy: cy + (p.pressed ? 1.5 : 0), r: p.pressed ? 10 : 11.5, fill: p.pressed ? '#8f2020' : '#d63a3a', stroke: '#1d1d1d', 'stroke-width': 1.4, 'data-cap': 1 }, g);
+  if (!p.pressed) sv('circle', { cx: cx - 3, cy: cy - 4, r: 3, fill: '#fff', opacity: .3 }, g);
+  sv('text', { x: cx, y: y1 + 12, 'font-size': 8.5, 'font-family': 'JetBrains Mono, monospace', fill: '#222', 'text-anchor': 'middle', 'font-weight': 600 }, g).textContent = p.pressed ? 'PRESSED' : 'press me';
+  if (!p.hole) loose(g, cx, y0 - 2);
+}
+
+function updateVisuals() {
+  for (const p of C.parts) {
+    if (p.type !== 'led') continue;
+    const g = gParts.querySelector(`[data-part="${p.id}"]`); if (!g) continue;
+    const I = sim.ledI[p.id] || 0, br = clamp(Math.pow(clamp(I / 0.015, 0, 1.3), 0.6), 0, 1.15);
+    const glow = $('.glow', g), dome = $('.dome', g), ma = $('.ma', g);
+    if (glow) glow.setAttribute('opacity', br.toFixed(2));
+    if (dome) dome.setAttribute('opacity', (0.55 + 0.45 * Math.min(1, br)).toFixed(2));
+    if (ma) ma.textContent = p.burned ? 'BURNED' : (I > 0.0002 ? (I * 1000).toFixed(1) + ' mA' : '');
+    if (ma && p.burned) ma.setAttribute('fill', '#c43d2f');
+  }
+  const l13 = pins.D13.mode === 'OUTPUT' && pins.D13.level;
+  if (onboardL) { onboardL.setAttribute('fill', l13 ? '#ffb020' : '#5a3a10'); onboardLhalo.setAttribute('opacity', l13 ? 1 : 0); }
+}
+
+/* =====================================================================
+   CIRCUIT INTERACTION
+   ===================================================================== */
+const toSvg = e => { const pt = board.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = board.getScreenCTM(); return m ? pt.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
+function nearestTerm(P, maxD) { let best = null; for (const t of TERMS) { const d = Math.hypot(t.x - P.x, t.y - P.y); if (d <= maxD && (!best || d < best.d)) best = { ...t, d }; } return best; }
+const WCOLORS = ['#1e88e5', '#43a047', '#fdd835', '#fb8c00', '#8e24aa', '#00acc1'];
+let wireN = 0;
+let cdrag = null;
+
+board.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  const P = toSvg(e);
+  const partEl = e.target.closest('[data-part]');
+  if (partEl) {
+    const p = C.parts.find(q => q.id === partEl.dataset.part); if (!p) return;
+    select({ kind: 'part', id: p.id });
+    const an = anchorXY(p);
+    cdrag = { kind: 'part', id: p.id, grab: { x: P.x - an.x, y: P.y - an.y }, x0: e.clientX, y0: e.clientY, moved: false, cap: !!e.target.closest('[data-cap]') };
+    if (p.type === 'btn' && cdrag.cap) { p.pressed = true; markSim(); dirtyRender = true; }
+    attachC(); return;
+  }
+  const wireEl = e.target.closest('[data-wire]');
+  if (wireEl) { select({ kind: 'wire', id: wireEl.dataset.wire }); return; }
+  const t = nearestTerm(P, 10);
+  if (t) { cdrag = { kind: 'wire', from: t }; select(null); attachC(); return; }
+  select(null);
+});
+function attachC() { window.addEventListener('pointermove', onCMove); window.addEventListener('pointerup', onCUp); window.addEventListener('pointercancel', onCUp); }
+function detachC() { window.removeEventListener('pointermove', onCMove); window.removeEventListener('pointerup', onCUp); window.removeEventListener('pointercancel', onCUp); }
+function onCMove(e) {
+  if (!cdrag) return;
+  const P = toSvg(e);
+  if (cdrag.kind === 'wire') {
+    gPreview.textContent = '';
+    const a = cdrag.from, t = nearestTerm(P, 12), b = t || P;
+    const d = wirePath(a, b);
+    sv('path', { d, fill: 'none', stroke: '#0008', 'stroke-width': 6, 'stroke-linecap': 'round' }, gPreview);
+    sv('path', { d, fill: 'none', stroke: '#ffd54a', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': '1 7' }, gPreview);
+    if (t) sv('circle', { cx: t.x, cy: t.y, r: 8, fill: 'none', stroke: '#ffd54a', 'stroke-width': 2 }, gPreview);
+    return;
+  }
+  const p = C.parts.find(q => q.id === cdrag.id); if (!p) return;
+  if (!cdrag.moved && Math.hypot(e.clientX - cdrag.x0, e.clientY - cdrag.y0) < 5) return;
+  if (!cdrag.moved) { cdrag.moved = true; if (p.pressed) { p.pressed = false; } }
+  const pos = { x: P.x - cdrag.grab.x, y: P.y - cdrag.grab.y };
+  const h = trySnap(p, pos);
+  if (h) { p.hole = h; } else { p.hole = null; p.x = pos.x; p.y = pos.y; }
+  markSim(); dirtyRender = true;
+}
+function onCUp(e) {
+  detachC();
+  if (!cdrag) return;
+  const P = toSvg(e), c = cdrag; cdrag = null;
+  if (c.kind === 'wire') {
+    gPreview.textContent = '';
+    const t = nearestTerm(P, 12);
+    if (t && t.t !== c.from.t && !C.wires.some(w => (w.a === c.from.t && w.b === t.t) || (w.b === c.from.t && w.a === t.t))) {
+      const w = { id: nid(), a: c.from.t, b: t.t, color: WCOLORS[wireN++ % WCOLORS.length] };
+      C.wires.push(w); select({ kind: 'wire', id: w.id }); markSim(); dirtyRender = true; save();
+    }
+    return;
+  }
+  const p = C.parts.find(q => q.id === c.id); if (!p) return;
+  if (p.pressed) { p.pressed = false; }
+  const r = board.getBoundingClientRect(), wrap = $('#boardWrap').getBoundingClientRect();
+  const outside = e.clientX < wrap.left || e.clientX > wrap.right || e.clientY < wrap.top || e.clientY > wrap.bottom;
+  if (c.moved && outside) { C.parts.splice(C.parts.indexOf(p), 1); select(null); }
+  markSim(); dirtyRender = true; save();
+}
+/* drag a new part out of the tray */
+$('#tray').addEventListener('pointerdown', e => {
+  const it = e.target.closest('.tray-item'); if (!it || e.button > 0) return;
+  e.preventDefault();
+  const type = it.dataset.type;
+  const p = { id: nid(), type, hole: null, x: 0, y: 0, o: 0, burned: false, pressed: false };
+  if (type === 'led') p.color = it.dataset.color; if (type === 'res') p.ohms = 220;
+  const P = toSvg(e); p.x = P.x; p.y = P.y;
+  C.parts.push(p); select({ kind: 'part', id: p.id });
+  cdrag = { kind: 'part', id: p.id, grab: { x: 0, y: 0 }, x0: e.clientX, y0: e.clientY, moved: true, cap: false };
+  const h = trySnap(p, P); if (h) p.hole = h;
+  markSim(); dirtyRender = true; attachC();
+});
+function select(s) { selected = s; dirtyRender = true; }
+
+/* inspector */
+function updateInspector() {
+  const ins = $('#inspector'); ins.textContent = '';
+  if (!selected) { ins.appendChild(el('span', 'muted', 'Drag parts onto the breadboard. Drag from any hole or pin to draw a wire. Hold the red button cap to press it.')); return; }
+  if (selected.kind === 'wire') {
+    const w = C.wires.find(x => x.id === selected.id); if (!w) { selected = null; return updateInspector(); }
+    ins.appendChild(el('span', 'ins-t', 'Wire'));
+    ins.appendChild(el('span', 'muted', `${w.a.replace('pin:', '').replace(/^hole:(\d+):(\d+)$/, (m, c, r) => 'col ' + (+c + 1) + ' row ' + 'abcdefghij'[r])} → ${w.b.replace('pin:', '').replace(/^hole:(\d+):(\d+)$/, (m, c, r) => 'col ' + (+c + 1) + ' row ' + 'abcdefghij'[r])}`));
+    const d = el('button', 'btn', 'Delete wire'); d.onclick = delSel; ins.appendChild(d); return;
+  }
+  const p = C.parts.find(x => x.id === selected.id); if (!p) { selected = null; return updateInspector(); }
+  ins.appendChild(el('span', 'ins-t', p.type === 'led' ? p.color[0].toUpperCase() + p.color.slice(1) + ' LED' : p.type === 'res' ? 'Resistor' : 'Push button'));
+  if (p.type === 'led') {
+    const s = el('select'); s.setAttribute('aria-label', 'LED colour');
+    Object.keys(LEDCOL).forEach(c => { const o = el('option', '', c); o.value = c; if (c === p.color) o.selected = true; s.appendChild(o); });
+    s.onchange = () => { p.color = s.value; markSim(); dirtyRender = true; save(); }; ins.appendChild(s);
+    ins.appendChild(el('span', 'muted', 'Long leg (+) is the anode. Current only flows from + to −.'));
+  }
+  if (p.type === 'res') {
+    const s = el('select'); s.setAttribute('aria-label', 'Resistance');
+    OHMS.forEach(o => { const op = el('option', '', fmtOhm(o)); op.value = o; if (o === p.ohms) op.selected = true; s.appendChild(op); });
+    s.onchange = () => { p.ohms = Number(s.value); markSim(); dirtyRender = true; save(); }; ins.appendChild(s);
+  }
+  if (p.type !== 'btn') { const r = el('button', 'btn', 'Rotate'); r.onclick = () => rotateSel(); ins.appendChild(r); }
+  const d = el('button', 'btn', 'Delete'); d.onclick = delSel; ins.appendChild(d);
+}
+function rotateSel() {
+  const p = C.parts.find(x => x.id === selected?.id); if (!p) return;
+  const n = LEGS[p.type].length, old = p.o; p.o = (p.o + 1) % n;
+  if (p.hole) { // keep it plugged in if the rotated legs still fit, otherwise try the next orientation
+    for (let k = 0; k < n; k++) {
+      const occ = occupied(p.id); let ok = true;
+      for (const [dc, dr] of legOffsets(p)) { const cc = p.hole.c + dc, rr = p.hole.r + dr; if (cc >= COLS || rr > 9 || occ.has(cc + ':' + rr)) ok = false; }
+      if (ok) break; p.o = (p.o + 1) % n;
+    }
+  }
+  markSim(); dirtyRender = true; save();
+}
+function delSel() {
+  if (!selected) return;
+  if (selected.kind === 'wire') C.wires = C.wires.filter(w => w.id !== selected.id);
+  else C.parts = C.parts.filter(p => p.id !== selected.id);
+  selected = null; markSim(); dirtyRender = true; save();
+}
+window.addEventListener('keydown', e => {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); delSel(); }
+  if (e.key === 'r' && selected && selected.kind === 'part' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) rotateSel();
+});
+
+/* =====================================================================
+   STATUS (what the circuit is doing, in plain words)
+   ===================================================================== */
+function setStatus(list) {
+  const ul = $('#status'); ul.textContent = '';
+  for (const m of list) {
+    const li = el('li', m.k); li.appendChild(el('span', 'tag', { info: 'Info', ok: 'Good', warn: 'Check', err: 'Problem' }[m.k]));
+    const s = el('span'); s.textContent = m.t; li.appendChild(s); ul.appendChild(li);
+  }
+}
+let lastStatusKey = '';
+function updateStatus() {
+  const out = [];
+  const leds = C.parts.filter(p => p.type === 'led');
+  for (const p of leds) {
+    const name = p.color + ' LED';
+    if (p.burned) out.push({ k: 'err', t: `The ${name} burned out (about ${((p.burnI || 0) * 1000).toFixed(0)} mA). An LED needs a resistor in series to limit the current.` });
+    else if (!p.hole) out.push({ k: 'warn', t: `The ${name} is not plugged into the breadboard.` });
+    else if ((sim.ledI[p.id] || 0) > 0.0002) { const mA = sim.ledI[p.id] * 1000; out.push({ k: mA > 25 ? 'warn' : 'ok', t: `The ${name} is lit with ${mA.toFixed(1)} mA flowing through it${mA > 25 ? ' (high, a bigger resistor is safer)' : ''}.` }); }
+    else if (sim.revLed && sim.revLed[p.id]) out.push({ k: 'warn', t: `The ${name} looks backwards. Rotate it so the + leg is on the positive side.` });
+  }
+  for (const p of C.parts) if (p.type !== 'led' && !p.hole) out.push({ k: 'warn', t: `The ${p.type === 'res' ? 'resistor' : 'button'} is not plugged into the breadboard.` });
+  if (sim.i5 > 0.5) out.push({ k: 'err', t: `5V is shorted to GND (${sim.i5.toFixed(1)} A). Remove the wire that joins them.` });
+  for (const pn in sim.pinI) if (sim.pinI[pn] > 0.04) out.push({ k: 'err', t: `Pin ${pn} is pushing ${(sim.pinI[pn] * 1000).toFixed(0)} mA. An Arduino pin can only give about 40 mA.` });
+  if (!out.length) out.push({ k: 'info', t: run.on ? 'Program running. Nothing is lit yet.' : 'Press Run to start the program.' });
+  const key = JSON.stringify(out); if (key === lastStatusKey) return; lastStatusKey = key; setStatus(out.slice(0, 6));
+}
+
+/* =====================================================================
+   LESSONS
+   ===================================================================== */
+const P = (type, o) => ({ id: nid(), type, hole: null, x: 0, y: 0, o: 0, burned: false, pressed: false, ...o });
+const Wr = (a, b, i) => ({ id: nid(), a, b, color: WCOLORS[i % WCOLORS.length] });
+const ledRes = (c, color) => [P('res', { ohms: 220, hole: { c, r: 0 } }), P('led', { color, hole: { c: c + 4, r: 1 } })];
+const LESSONS = {
+  blink: {
+    title: 'Lesson 1 · Blink',
+    goal: 'The LED on pin D13 blinks once per second. Press Run and watch the LED and the small “L” light on the board.',
+    hint: 'Try it: change both wait blocks from 1000 to 200 to blink faster. Then try 50. What do you see? The numbers are in milliseconds (1000 ms = 1 second).',
+    build() {
+      const prog = chain(mk('start'), mk('pinmode', { pin: 'D13', mode: 'OUTPUT' }), mk('forever'));
+      const f = prog.next.next;
+      f.mouths[0] = chain(mk('write', { pin: 'D13', val: 'HIGH' }), mk('wait', { ms: 1000 }), mk('write', { pin: 'D13', val: 'LOW' }), mk('wait', { ms: 1000 }));
+      return { stacks: [{ x: 24, y: 24, block: prog }], parts: ledRes(8, 'red'), wires: [Wr('pin:D13', 'hole:8:3', 0), Wr('pin:GND', 'hole:13:3', 1)] };
+    },
+  },
+  button: {
+    title: 'Lesson 2 · Button controls the LED',
+    goal: 'Hold the button down and the LED lights up. Let go and it turns off.',
+    hint: 'The button uses INPUT_PULLUP: the pin reads HIGH on its own, and pressing the button connects it to GND, so it reads LOW. That is why the block says “pin D2 is LOW”. Click and hold the red button cap on the board.',
+    build() {
+      const loop = mk('forever');
+      loop.mouths[0] = mk('ifelse', { cond: mk('pinis', { pin: 'D2', lvl: 'LOW' }) });
+      loop.mouths[0].mouths[0] = mk('write', { pin: 'D13', val: 'HIGH' });
+      loop.mouths[0].mouths[1] = mk('write', { pin: 'D13', val: 'LOW' });
+      const prog = chain(mk('start'), mk('pinmode', { pin: 'D13', mode: 'OUTPUT' }), mk('pinmode', { pin: 'D2', mode: 'INPUT_PULLUP' }), loop);
+      return { stacks: [{ x: 24, y: 24, block: prog }], parts: [...ledRes(4, 'green'), P('btn', { hole: { c: 19, r: 4 } })],
+        wires: [Wr('pin:D13', 'hole:4:3', 0), Wr('pin:GND', 'hole:9:3', 1), Wr('pin:D2', 'hole:19:2', 2), Wr('pin:GND2', 'hole:19:7', 3)] };
+    },
+  },
+  traffic: {
+    title: 'Lesson 3 · Traffic light',
+    goal: 'Red for 3 seconds, green for 3 seconds, yellow for 1 second, then repeat.',
+    hint: 'Three LEDs on pins D10 (red), D9 (yellow) and D8 (green). Every LED has its own 220 Ω resistor and shares one ground rail. Challenge: make it a real traffic light by adding a second yellow phase before red.',
+    build() {
+      const seq = (pin, ms) => [mk('write', { pin, val: 'HIGH' }), mk('wait', { ms }), mk('write', { pin, val: 'LOW' })];
+      const loop = mk('forever');
+      loop.mouths[0] = chain(...seq('D10', 3000), ...seq('D8', 3000), ...seq('D9', 1000));
+      const prog = chain(mk('start'), mk('pinmode', { pin: 'D10', mode: 'OUTPUT' }), mk('pinmode', { pin: 'D9', mode: 'OUTPUT' }), mk('pinmode', { pin: 'D8', mode: 'OUTPUT' }), loop);
+      return { stacks: [{ x: 24, y: 24, block: prog }],
+        parts: [...ledRes(2, 'red'), ...ledRes(11, 'yellow'), ...ledRes(20, 'green')],
+        wires: [Wr('pin:D10', 'hole:2:3', 0), Wr('pin:D9', 'hole:11:3', 1), Wr('pin:D8', 'hole:20:3', 2),
+          Wr('pin:GND3', 'rail:1:0', 3), Wr('hole:7:3', 'rail:1:3', 4), Wr('hole:16:3', 'rail:1:12', 4), Wr('hole:25:3', 'rail:1:21', 4)] };
+    },
+  },
+  oops: {
+    title: 'Lesson 4 · What if there is no resistor?',
+    goal: 'Press Run and watch what happens to the LED. Then repair the circuit so it blinks without burning out.',
+    hint: 'The LED is wired straight to pin D13, so far too much current flows. Fix: select the wire from D13 and delete it, drag a 220 Ω resistor onto the board (legs in columns 8 and 12, row a), wire D13 to column 8, then Run again. The LED’s + leg must sit in column 12.',
+    build() {
+      const prog = chain(mk('start'), mk('pinmode', { pin: 'D13', mode: 'OUTPUT' }), mk('forever'));
+      prog.next.next.mouths[0] = chain(mk('write', { pin: 'D13', val: 'HIGH' }), mk('wait', { ms: 500 }), mk('write', { pin: 'D13', val: 'LOW' }), mk('wait', { ms: 500 }));
+      return { stacks: [{ x: 24, y: 24, block: prog }], parts: [P('led', { color: 'red', hole: { c: 12, r: 1 } })], wires: [Wr('pin:D13', 'hole:12:3', 0), Wr('pin:GND', 'hole:13:3', 1)] };
+    },
+  },
+  sandbox: {
+    title: 'Sandbox · Build anything',
+    goal: 'An empty board. Drag parts from the tray, draw wires, and snap blocks together.',
+    hint: 'Start with a “when Arduino starts” block. Try a button that toggles two LEDs, or an LED that blinks only while a button is held.',
+    build() { return { stacks: [{ x: 24, y: 24, block: mk('start') }], parts: [], wires: [] }; },
+  },
+};
+function renderLessonCard() {
+  const L = LESSONS[currentLesson], card = $('#lessonCard'); card.textContent = '';
+  const m = el('div', 'l-main'); m.appendChild(el('h2', '', L.title)); m.appendChild(el('p', '', L.goal));
+  const hint = el('div', 'hint', L.hint); hint.hidden = true; m.appendChild(hint);
+  const t = el('button', 'linkish', 'Show a hint'); t.onclick = () => { hint.hidden = !hint.hidden; t.textContent = hint.hidden ? 'Show a hint' : 'Hide hint'; };
+  m.appendChild(t); card.appendChild(m);
+}
+function loadLesson(id) {
+  stopProgram(true);
+  currentLesson = id; const L = LESSONS[id].build();
+  ws.stacks = L.stacks.map(s => ({ id: nid(), ...s }));
+  C.parts = L.parts; C.wires = L.wires; selected = null;
+  $('#lesson').value = id;
+  renderLessonCard(); renderWS(); markSim(); dirtyRender = true; lastStatusKey = ''; save();
+}
+const lessonSel = $('#lesson');
+for (const id in LESSONS) { const o = el('option', '', LESSONS[id].title.replace(' · ', ': ')); o.value = id; lessonSel.appendChild(o); }
+lessonSel.addEventListener('change', () => loadLesson(lessonSel.value));
+$('#reset').addEventListener('click', () => loadLesson(currentLesson));
+
+/* =====================================================================
+   SAVE / LOAD (per viewer, in the browser)
+   ===================================================================== */
+const KEY = 'sparkbench:v1';
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ lesson: currentLesson, ws, C })); } catch (e) {} }, 350); }
+function restore() {
+  try {
+    const raw = localStorage.getItem(KEY); if (!raw) return false;
+    const d = JSON.parse(raw); if (!d || !d.ws || !d.C || !LESSONS[d.lesson]) return false;
+    const ids = raw.match(/"id":"n(\d+)"/g) || []; uid = Math.max(uid, ...ids.map(s => +s.match(/n(\d+)/)[1])) + 1;
+    currentLesson = d.lesson; ws.stacks = d.ws.stacks; C.parts = d.C.parts; C.wires = d.C.wires;
+    C.parts.forEach(p => { p.burned = false; p.pressed = false; });
+    return ws.stacks.every(s => s.block && DEFS[s.block.type]);
+  } catch (e) { return false; }
+}
+
+/* =====================================================================
+   TABS (phone), main loop, boot
+   ===================================================================== */
+$$('#tabs button').forEach(b => b.addEventListener('click', () => {
+  $('#split').dataset.tab = b.dataset.tab;
+  $$('#tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+}));
+function frame() {
+  if (dirtySim) { sim = solve(); dirtySim = false; dirtyRender = true; updateStatus(); }
+  if (dirtyRender) renderCircuit();
+  requestAnimationFrame(frame);
+}
+buildStatic(); buildPalette();
+if (!restore()) { currentLesson = 'blink'; const L = LESSONS.blink.build(); ws.stacks = L.stacks.map(s => ({ id: nid(), ...s })); C.parts = L.parts; C.wires = L.wires; }
+lessonSel.value = currentLesson; renderLessonCard(); renderWS(); setRunBtn();
+requestAnimationFrame(frame);
+window.__sb = { ws, C, pins, run, get sim() { return sim; }, solve, startProgram, stopProgram, loadLesson, LESSONS, idx: () => idx, markSim };
+})();
+</script>
+
+</body></html>
