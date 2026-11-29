@@ -3,7 +3,6 @@ package app.sparkbench;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -44,7 +43,11 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);          // lets the app save your work (localStorage)
         s.setAllowFileAccess(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowContentAccess(false);
+        s.setSupportMultipleWindows(false);
+        s.setGeolocationEnabled(false);
+        s.setSaveFormData(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setTextZoom(100);
@@ -59,10 +62,6 @@ public class MainActivity extends Activity {
                     return true;
                 }
                 return false;
-            }
-            @Override
-            public void onPageStarted(WebView v, String url, Bitmap favicon) {
-                super.onPageStarted(v, url, favicon);
             }
         });
 
@@ -79,15 +78,28 @@ public class MainActivity extends Activity {
         web.saveState(out);
     }
 
+    // In the background nothing should run: freeze rendering AND every JavaScript timer.
     @Override
-    protected void onPause() { super.onPause(); web.onPause(); }
+    protected void onPause() {
+        super.onPause();
+        web.onPause();
+        web.pauseTimers();
+    }
 
     @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    protected void onResume() {
+        super.onResume();
+        web.resumeTimers();
+        web.onResume();
+    }
 
     @Override
     protected void onDestroy() {
-        if (web != null) { web.destroy(); }
+        if (web != null) {
+            web.stopLoading();
+            web.destroy();
+            web = null;
+        }
         super.onDestroy();
     }
 }

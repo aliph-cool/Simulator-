@@ -4,16 +4,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Al's Simulator</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* Layout: header bar, lesson card, then two panes side by side (blocks | circuit); one pane at a time on phones. */
 :root{
   --bg:#edf2f3; --surface:#ffffff; --surface2:#e1e9eb; --ink:#14272c; --muted:#58707a; --line:#c6d4d8;
   --accent:#007f8a; --accent-ink:#ffffff; --accent-soft:#d4eef0; --stop:#c43d2f; --warn:#b4540a; --good:#177a3f;
   --ws:#f7fafa; --ws-dot:#d3dfe2;
-  --c-control:#e08a00; --c-pins:#00898f; --c-logic:#6b59cf;
+  --c-control:#e08a00; --c-pins:#00898f; --c-logic:#6b59cf; --c-serial:#b0447a;
   --ui:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   --display:'Space Grotesk','Inter',system-ui,sans-serif;
   --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
@@ -23,14 +20,14 @@
   :root:not([data-theme="light"]){
     --bg:#0e1519; --surface:#162026; --surface2:#1f2d34; --ink:#e4eef0; --muted:#8aa2aa; --line:#2b3d45;
     --accent:#2fc3cf; --accent-ink:#04252a; --accent-soft:#12363b; --stop:#ef6b5d; --warn:#f0a050; --good:#5fd08a;
-    --ws:#121b20; --ws-dot:#233239; --c-control:#c97800; --c-pins:#00767c; --c-logic:#5a49bd;
+    --ws:#121b20; --ws-dot:#233239; --c-control:#c97800; --c-pins:#00767c; --c-logic:#5a49bd; --c-serial:#c4538f;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0e1519; --surface:#162026; --surface2:#1f2d34; --ink:#e4eef0; --muted:#8aa2aa; --line:#2b3d45;
   --accent:#2fc3cf; --accent-ink:#04252a; --accent-soft:#12363b; --stop:#ef6b5d; --warn:#f0a050; --good:#5fd08a;
-  --ws:#121b20; --ws-dot:#233239; --c-control:#c97800; --c-pins:#00767c; --c-logic:#5a49bd;
+  --ws:#121b20; --ws-dot:#233239; --c-control:#c97800; --c-pins:#00767c; --c-logic:#5a49bd; --c-serial:#c4538f;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -83,7 +80,7 @@ button,select,input{font:inherit;color:inherit}
 .pal-toggle{display:none}
 
 .blk{--bc:var(--c-control);background:var(--bc);color:#fff;font:600 13px/1.1 var(--ui);position:relative;user-select:none;-webkit-user-select:none;touch-action:none;white-space:nowrap;cursor:grab}
-.blk.cat-control{--bc:var(--c-control)} .blk.cat-pins{--bc:var(--c-pins)} .blk.cat-logic{--bc:var(--c-logic)}
+.blk.cat-control{--bc:var(--c-control)} .blk.cat-pins{--bc:var(--c-pins)} .blk.cat-logic{--bc:var(--c-logic)} .blk.cat-serial{--bc:var(--c-serial)}
 .blk .row{display:flex;align-items:center;gap:6px;padding:7px 10px;min-height:34px}
 .blk.stmt,.blk.hat,.blk.c{border-radius:6px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2);align-self:flex-start}
 .blk.hat{border-radius:16px 16px 6px 6px;padding-top:6px}
@@ -107,8 +104,8 @@ button,select,input{font:inherit;color:inherit}
 .slot input{width:5ch;text-align:center;-moz-appearance:textfield}
 .slot input::-webkit-outer-spin-button,.slot input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .slot select{padding-right:2px;cursor:pointer}
-.blk.running{box-shadow:0 0 0 3px #ffe066,0 0 14px 4px rgba(255,224,102,.75)}
-.float{position:fixed;z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;--mouth:var(--ws);filter:drop-shadow(0 8px 10px rgba(0,0,0,.28));opacity:.96}
+.blk.running{box-shadow:0 0 0 3px #ffe066,0 0 0 5px rgba(255,224,102,.45)}
+.float{position:fixed;z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;--mouth:var(--ws);left:0;top:0;will-change:transform}
 .snap-line{position:fixed;z-index:59;height:4px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px var(--accent),0 0 10px var(--accent);pointer-events:none;width:110px}
 .slot.hot{outline:3px solid #fff;box-shadow:0 0 0 5px var(--accent);border-radius:8px}
 .ws-empty{position:absolute;left:16px;bottom:14px;color:var(--muted);font-size:12.5px;max-width:34ch;pointer-events:none}
@@ -137,10 +134,25 @@ button,select,input{font:inherit;color:inherit}
 .status .ok .tag{background:var(--good);color:#fff}
 .status .err .tag{background:var(--stop);color:#fff}
 .status code{font-family:var(--mono);font-size:12px}
+.btn[hidden]{display:none}
+.serial{border-top:1px solid var(--line);flex:none;background:var(--surface)}
+.serial-bar{display:flex;align-items:center;gap:8px;padding:3px 10px;min-height:34px}
+.serial-bar .grow{flex:1}
+.serial-bar .btn{padding:3px 10px;font-size:12px}
+#serialToggle{background:none;border:0;color:var(--ink);font:700 12px/1 var(--display);letter-spacing:.07em;text-transform:uppercase;cursor:pointer;padding:8px 0}
+#serialToggle .caret{display:inline-block;width:14px}
+#serialCount{color:var(--muted);font-weight:600;letter-spacing:0;text-transform:none}
+.serial pre{margin:0;height:110px;overflow:auto;padding:6px 10px;font:12px/1.4 var(--mono);background:var(--ws);color:var(--ink);white-space:pre-wrap;word-break:break-all;border-top:1px solid var(--line);overscroll-behavior:contain}
+.serial pre[hidden]{display:none}
+.ws,.board-wrap,.palette{overscroll-behavior:contain}
+body{-webkit-tap-highlight-color:transparent}
+.tabs button[data-badge]::after{content:" ●";color:var(--accent);font-size:10px}
 
 @media (max-width:860px){
   body{padding-block:8px}
   #board{height:auto;min-width:620px}
+  #paneCircuit{overflow-y:auto}
+  .board-wrap{flex:none}
   .tabs{display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:10px}
   .tabs button{flex:1;border:0;background:none;padding:8px;border-radius:8px;font-weight:600;color:var(--muted);cursor:pointer}
   .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
@@ -165,6 +177,7 @@ button,select,input{font:inherit;color:inherit}
     <label class="field speed">Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
     <div class="spacer"></div>
     <button class="btn" id="reset" title="Reload this lesson's starting blocks and circuit">Reset lesson</button>
+    <button class="btn" id="pause" hidden title="Freeze the program. Nothing is simulated until you resume."></button>
     <button class="btn run" id="run"><svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span>Run</span></button>
   </header>
 
@@ -197,6 +210,14 @@ button,select,input{font:inherit;color:inherit}
       <div class="board-wrap" id="boardWrap"><svg id="board" viewBox="0 0 670 540" role="img" aria-label="Arduino Uno and breadboard"></svg></div>
       <div class="inspector" id="inspector"></div>
       <ul class="status" id="status"></ul>
+      <div class="serial" id="serial">
+        <div class="serial-bar">
+          <button id="serialToggle" aria-expanded="false"><span class="caret">▸</span>Serial Monitor<span id="serialCount"></span></button>
+          <span class="grow"></span>
+          <button class="btn" id="serialClear" title="Clear the Serial Monitor">Clear</button>
+        </div>
+        <pre id="serialOut" hidden aria-live="off"></pre>
+      </div>
     </section>
   </main>
 </div>
@@ -237,11 +258,14 @@ const DEFS = {
   and:       { shape: 'bool', cat: 'logic', parts: [{ t: 'bool', n: 'a' }, T('and'), { t: 'bool', n: 'b' }] },
   or:        { shape: 'bool', cat: 'logic', parts: [{ t: 'bool', n: 'a' }, T('or'), { t: 'bool', n: 'b' }] },
   not:       { shape: 'bool', cat: 'logic', parts: [T('not'), { t: 'bool', n: 'a' }] },
+  serialprint:   { shape: 'stmt', cat: 'serial', parts: [T('Serial.print'),   { t: 'str', n: 'v', def: 'Hello' }] },
+  serialprintln: { shape: 'stmt', cat: 'serial', parts: [T('Serial.println'), { t: 'str', n: 'v', def: 'Hello' }] },
 };
 const CATS = [
   { name: 'Control', types: ['start','forever','repeat','if','ifelse','wait','waituntil'] },
   { name: 'Pins',    types: ['pinmode','write','read','pinis'] },
   { name: 'Logic',   types: ['cmp','and','or','not'] },
+  { name: 'Serial',  types: ['serialprint','serialprintln'] },
 ];
 const isRep = d => d.shape === 'val' || d.shape === 'bool';
 function mk(type, args = {}) {
@@ -261,11 +285,11 @@ const ws = { stacks: [] };             // [{id,x,y,block}]
 const C = { parts: [], wires: [] };    // circuit
 const pins = {};                       // runtime pin state
 PIN_OPTS.forEach(p => pins[p] = { mode: 'INPUT', level: 0 });
-const run = { on: false, token: 0, timers: new Set(), speed: 1, finished: false };
+const run = { on: false, paused: false, auto: false, waited: false, token: 0, timers: new Set(), speed: 1, finished: false };
 let selected = null;                   // {kind:'part'|'wire', id}
 let currentLesson = 'blink';
 let sim = { pinV: {}, ledI: {}, pinI: {}, i5: 0, warn: [] };
-let dirtySim = true, dirtyRender = true;
+let dirtySim = true, dirtyRender = true, simChanged = true, circuitDirty = true, lastSig = '', rafId = 0, hiId = null, hiApplied = null;
 let idx = {};
 
 /* =====================================================================
@@ -302,6 +326,12 @@ function renderParts(b) {
       const inp = el('input'); inp.type = 'number'; inp.value = v; inp.setAttribute('aria-label', p.n);
       inp.style.width = Math.max(5, String(v).length + 2) + 'ch';
       inp.addEventListener('input', () => { b.args[p.n] = inp.value === '' ? 0 : Number(inp.value); inp.style.width = Math.max(5, inp.value.length + 2) + 'ch'; save(); });
+      slot.appendChild(inp);
+    } else if (p.t === 'str') {
+      slot.classList.add('num', 'txt');
+      const inp = el('input'); inp.type = 'text'; inp.maxLength = 40; inp.value = v; inp.setAttribute('aria-label', 'text'); inp.autocomplete = 'off'; inp.spellcheck = false;
+      const fit = () => { inp.style.width = Math.min(26, Math.max(6, inp.value.length + 2)) + 'ch'; }; fit();
+      inp.addEventListener('input', () => { b.args[p.n] = inp.value; fit(); save(); });
       slot.appendChild(inp);
     } else if (p.t === 'enum' || p.t === 'level') {
       slot.classList.add(p.t === 'enum' ? 'enum' : 'level');
@@ -345,7 +375,8 @@ function renderWS() {
     w.appendChild(renderChain(st.block)); canvas.appendChild(w);
   }
   $('#wsEmpty').hidden = ws.stacks.length > 0;
-  if (run.on && runningId) markRunning(runningId);
+  blkEls.clear(); canvas.querySelectorAll('[data-id]').forEach(n => blkEls.set(n.dataset.id, n));
+  hiApplied = null; if (hiId) applyHighlight();
 }
 function buildPalette() {
   palette.textContent = '';
@@ -415,72 +446,96 @@ function startDrag(block, ox, oy, e) {
   const f = el('div', 'float');
   f.appendChild(renderChain(block));
   document.body.appendChild(f);
-  drag = { block, ox, oy, f, target: null };
-  moveDrag(e);
+  drag = { block, ox, oy, f, target: null, raf: 0, ev: e, cache: null, hot: null, ptr: null };
+  applyDrag();
   window.addEventListener('pointermove', moveDrag);
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
 }
-function moveDrag(e) {
+function moveDrag(e) {                       // at most one update per frame
   if (!drag) return;
-  drag.f.style.left = (e.clientX - drag.ox) + 'px';
-  drag.f.style.top = (e.clientY - drag.oy) + 'px';
+  drag.ev = e;
+  if (!drag.raf) drag.raf = requestAnimationFrame(applyDrag);
+}
+function applyDrag() {
+  if (!drag) return;
+  drag.raf = 0;
+  const e = drag.ev;
+  drag.f.style.transform = `translate(${e.clientX - drag.ox}px,${e.clientY - drag.oy}px)`;
   drag.ptr = { x: e.clientX, y: e.clientY };
   drag.target = findTarget();
   showTarget();
 }
-function findTarget() {
-  const b = drag.block, d = DEFS[b.type], ptr = drag.ptr;
-  if (isRep(d)) {
-    let best = null;
-    for (const s of $$('.slot', canvas)) {
-      if (s.classList.contains('enum')) continue;
-      const r = s.getBoundingClientRect();
-      if (ptr.x >= r.left - 6 && ptr.x <= r.right + 6 && ptr.y >= r.top - 8 && ptr.y <= r.bottom + 8) {
-        const area = r.width * r.height;
-        if (!best || area < best.area) best = { kind: 'slot', owner: idx[s.dataset.owner]?.b, name: s.dataset.arg, el: s, area };
-      }
+/* snap candidates are measured once per drag (the workspace does not change while dragging) */
+function buildDragCache() {
+  const b = drag.block, d = DEFS[b.type];
+  const c = { sx: wsEl.scrollLeft, sy: wsEl.scrollTop, rep: isRep(d), slots: [], cands: [] };
+  if (c.rep) {
+    for (const sl of $$('.slot', canvas)) {
+      if (sl.classList.contains('enum')) continue;
+      const r = sl.getBoundingClientRect();
+      c.slots.push({ l: r.left, r: r.right, t: r.top, b: r.bottom, area: r.width * r.height, el: sl });
     }
-    return best && best.owner ? best : null;
+    return c;
   }
-  const fr = drag.f.getBoundingClientRect();
   const tail = tailOf(b), tailCap = DEFS[tail.type].cap, headHat = d.shape === 'hat';
-  const cands = [];
+  if (headHat) return c;                                         // a hat has no previous connection
   for (const be of $$('.blk', canvas)) {
     const info = idx[be.dataset.id]; if (!info) continue;
     const bd = DEFS[info.b.type]; if (isRep(bd)) continue;
-    if (headHat) continue;                                     // a hat has no previous connection
     const r = be.getBoundingClientRect();
-    if (!bd.cap && !(tailCap && info.b.next)) cands.push({ kind: 'next', owner: info.b, x: r.left, y: r.bottom, ref: 'top' });
+    if (!bd.cap && !(tailCap && info.b.next)) c.cands.push({ kind: 'next', owner: info.b, x: r.left, y: r.bottom, ref: 'top' });
     if (bd.shape === 'c') {
-      const mouths = [...be.children].filter(c => c.classList.contains('mouth'));
-      mouths.forEach((mo, i) => {
-        if (tailCap && info.b.mouths[i]) return;
-        const mr = mo.getBoundingClientRect();
-        cands.push({ kind: 'mouth', owner: info.b, i, x: mr.left, y: mr.top, ref: 'top' });
-      });
+      let i = 0;
+      for (const ch of be.children) {
+        if (!ch.classList.contains('mouth')) continue;
+        const mi = i++;
+        if (tailCap && info.b.mouths[mi]) continue;
+        const mr = ch.getBoundingClientRect();
+        c.cands.push({ kind: 'mouth', owner: info.b, i: mi, x: mr.left, y: mr.top, ref: 'top' });
+      }
     }
-    if (info.parent.kind === 'top' && bd.shape !== 'hat' && !tailCap) cands.push({ kind: 'above', stack: info.parent.stack, x: r.left, y: r.top, ref: 'bottom' });
+    if (info.parent.kind === 'top' && bd.shape !== 'hat' && !tailCap) c.cands.push({ kind: 'above', stack: info.parent.stack, x: r.left, y: r.top, ref: 'bottom' });
   }
-  let best = null;
-  for (const c of cands) {
-    const dd = Math.hypot(fr.left - c.x, (c.ref === 'bottom' ? fr.bottom : fr.top) - c.y);
-    if (dd < 30 && (!best || dd < best.dd)) best = { ...c, dd };
+  return c;
+}
+function findTarget() {
+  const c = drag.cache || (drag.cache = buildDragCache());
+  const dx = c.sx - wsEl.scrollLeft, dy = c.sy - wsEl.scrollTop, ptr = drag.ptr;
+  if (c.rep) {
+    let best = null;
+    for (const s of c.slots) {
+      if (ptr.x >= s.l + dx - 6 && ptr.x <= s.r + dx + 6 && ptr.y >= s.t + dy - 8 && ptr.y <= s.b + dy + 8 && (!best || s.area < best.area)) best = s;
+    }
+    if (!best) return null;
+    const owner = idx[best.el.dataset.owner]?.b;
+    return owner ? { kind: 'slot', owner, name: best.el.dataset.arg, el: best.el, area: best.area } : null;
   }
-  return best;
+  if (!c.cands.length) return null;
+  const fr = drag.f.getBoundingClientRect();
+  let best = null, bd = 30;
+  for (const k of c.cands) {
+    const dd = Math.hypot(fr.left - (k.x + dx), (k.ref === 'bottom' ? fr.bottom : fr.top) - (k.y + dy));
+    if (dd < bd) { bd = dd; best = k; }
+  }
+  return best ? { ...best, x: best.x + dx, y: best.y + dy, dd: bd } : null;
 }
 function showTarget() {
-  $$('.slot.hot').forEach(s => s.classList.remove('hot'));
-  if (snapEl) { snapEl.remove(); snapEl = null; }
-  const t = drag.target; if (!t) return;
-  if (t.kind === 'slot') { t.el.classList.add('hot'); return; }
-  snapEl = el('div', 'snap-line'); snapEl.style.left = t.x + 'px'; snapEl.style.top = (t.y - 2) + 'px'; document.body.appendChild(snapEl);
+  const t = drag.target, hotEl = t && t.kind === 'slot' ? t.el : null;
+  if (drag.hot && drag.hot !== hotEl) { drag.hot.classList.remove('hot'); drag.hot = null; }
+  if (!t) { if (snapEl) snapEl.style.display = 'none'; return; }
+  if (hotEl) { if (!drag.hot) { hotEl.classList.add('hot'); drag.hot = hotEl; } if (snapEl) snapEl.style.display = 'none'; return; }
+  if (!snapEl) { snapEl = el('div', 'snap-line'); document.body.appendChild(snapEl); }
+  snapEl.style.display = ''; snapEl.style.left = t.x + 'px'; snapEl.style.top = (t.y - 2) + 'px';
 }
 function endDrag(e) {
+
   window.removeEventListener('pointermove', moveDrag);
   window.removeEventListener('pointerup', endDrag);
   window.removeEventListener('pointercancel', endDrag);
   if (!drag) return;
+  if (drag.raf) { cancelAnimationFrame(drag.raf); drag.raf = 0; }
+  drag.ev = e; applyDrag();                                      // final position from the release event
   const { block, target, f } = drag;
   const fr = f.getBoundingClientRect();
   const ptr = { x: e.clientX, y: e.clientY };
@@ -509,20 +564,47 @@ $('#palToggle').addEventListener('click', () => palette.classList.toggle('open')
    INTERPRETER (async tree walker, highlights the running block)
    ===================================================================== */
 class Stop {}
-let runningId = null;
+const blkEls = new Map();                     // block id -> element (workspace only)
+/* The highlight is applied once per frame, so a fast loop costs one class change per frame, not per block. */
+let hiT = 0, lastHi = 0;
 function markRunning(id) {
-  runningId = id;
-  const old = $('.blk.running', canvas); if (old) old.classList.remove('running');
-  const n = canvas.querySelector(`[data-id="${id}"]`); if (n) n.classList.add('running');
+  hiId = id;
+  if (!hiT) hiT = setTimeout(() => { hiT = 0; lastHi = performance.now(); if (hiId !== hiApplied) applyHighlight(); }, Math.max(0, 80 - (performance.now() - lastHi)));
 }
-function sleep(ms) {
+function applyHighlight() {
+  const old = hiApplied && blkEls.get(hiApplied); if (old) old.classList.remove('running');
+  hiApplied = hiId;
+  const n = hiId && blkEls.get(hiId); if (n) n.classList.add('running');
+}
+function clearRunning() { hiId = null; clearTimeout(hiT); hiT = 0; applyHighlight(); }
+
+/* timers know how much time is left, so Pause can freeze them and Resume can re-arm them */
+const LOOP_TICK = 16;                         // ms a loop iteration without any wait() yields (keeps the phone cool)
+function arm(h) { h.t0 = performance.now(); h.t = setTimeout(() => { run.timers.delete(h); h.res(); }, h.left); }
+function sleep(ms, real) {
+  if (!real && ms > 0) run.waited = true;
   return new Promise((res, rej) => {
-    const h = { rej };
-    h.t = setTimeout(() => { run.timers.delete(h); res(); }, Math.max(0, ms) / run.speed);
+    const h = { res, rej, left: Math.max(0, ms) / (real ? 1 : run.speed), t: 0, t0: 0 };
     run.timers.add(h);
+    if (!run.paused) arm(h);
   });
 }
+function pauseProgram(auto) {
+  if (!run.on || run.paused) return;
+  run.paused = true; run.auto = !!auto;
+  const now = performance.now();
+  for (const h of run.timers) { clearTimeout(h.t); h.left = Math.max(0, h.left - (now - h.t0)); }
+  setRunBtn(); lastStatusKey = ''; simChanged = true; schedule();
+}
+function resumeProgram() {
+  if (!run.paused) return;
+  run.paused = false; run.auto = false;
+  for (const h of run.timers) arm(h);
+  setRunBtn(); lastStatusKey = ''; simChanged = true; schedule();
+}
+
 const truthy = v => v === true || v === 'HIGH' || (typeof v === 'number' && v !== 0);
+const fmtVal = v => typeof v === 'boolean' ? (v ? '1' : '0') : String(v);
 function ev(v) { return (v && typeof v === 'object') ? evalRep(v) : v; }
 function evalRep(b) {
   switch (b.type) {
@@ -543,23 +625,27 @@ async function execBlock(b, tok) {
   markRunning(b.id);
   const a = b.args;
   switch (b.type) {
-    case 'pinmode': pins[a.pin].mode = a.mode; markSim(); break;
-    case 'write': pins[a.pin].level = truthy(ev(a.val)) ? 1 : 0; markSim(); break;
+    case 'pinmode': { const st = pins[a.pin]; if (st.mode !== a.mode) { st.mode = a.mode; markPins(); } break; }
+    case 'write': { const lv = truthy(ev(a.val)) ? 1 : 0, st = pins[a.pin]; if (st.level !== lv) { st.level = lv; markPins(); } break; }
     case 'wait': await sleep(num(ev(a.ms))); break;
-    case 'waituntil': while (!truthy(ev(a.cond))) { await sleep(10); if (tok !== run.token) throw new Stop(); } break;
-    case 'forever': for (;;) { await execChain(b.mouths[0], tok); await sleep(0); }
-    case 'repeat': { const n = Math.floor(num(ev(a.times))); for (let i = 0; i < n; i++) { await execChain(b.mouths[0], tok); await sleep(0); } break; }
+    case 'waituntil': run.waited = true; while (!truthy(ev(a.cond))) { await sleep(30, true); if (tok !== run.token) throw new Stop(); } break;
+    case 'forever': for (;;) { run.waited = false; await execChain(b.mouths[0], tok); if (!run.waited) await sleep(LOOP_TICK, true); }
+    case 'repeat': { const n = Math.floor(num(ev(a.times))); for (let i = 0; i < n; i++) { run.waited = false; await execChain(b.mouths[0], tok); if (!run.waited) await sleep(LOOP_TICK, true); } break; }
     case 'if': if (truthy(ev(a.cond))) await execChain(b.mouths[0], tok); break;
     case 'ifelse': await execChain(truthy(ev(a.cond)) ? b.mouths[0] : b.mouths[1], tok); break;
+    case 'serialprint': serialWrite(fmtVal(ev(a.v)), false); break;
+    case 'serialprintln': serialWrite(fmtVal(ev(a.v)), true); break;
   }
 }
-function resetPins() { PIN_OPTS.forEach(p => { pins[p].mode = 'INPUT'; pins[p].level = 0; }); markSim(); }
+function resetPins() { let ch = false; PIN_OPTS.forEach(p => { const st = pins[p]; if (st.mode !== 'INPUT' || st.level !== 0) { st.mode = 'INPUT'; st.level = 0; ch = true; } }); if (ch) markPins(); }
 function startProgram() {
   stopProgram(true);
   C.parts.forEach(p => { p.burned = false; });
   const hats = ws.stacks.filter(s => s.block.type === 'start');
   if (!hats.length) { setStatus([{ k: 'warn', t: 'Add a “when Arduino starts” block, then put your blocks under it.' }]); return; }
-  run.on = true; run.finished = false; const tok = ++run.token;
+  serialClear();
+  if (Object.values(idx).some(i => i.b.type.startsWith('serial'))) setSerialOpen(true);
+  run.on = true; run.paused = false; run.auto = false; run.finished = false; const tok = ++run.token;
   setRunBtn(); markSim();
   let live = hats.length;
   hats.forEach(h => {
@@ -567,18 +653,65 @@ function startProgram() {
       .catch(err => { if (!(err instanceof Stop)) { console.error(err); setStatus([{ k: 'err', t: 'Something went wrong: ' + err.message }]); stopProgram(); } });
   });
 }
-function clearRunning() { const o = $('.blk.running', canvas); if (o) o.classList.remove('running'); runningId = null; }
 function stopProgram(silent) {
   run.token++;
-  run.timers.forEach(h => { clearTimeout(h.t); }); run.timers.clear();
-  run.on = false; clearRunning(); resetPins(); setRunBtn();
+  run.timers.forEach(h => clearTimeout(h.t)); run.timers.clear();
+  run.on = false; run.paused = false; run.auto = false; clearRunning(); resetPins(); setRunBtn();
+  lastStatusKey = ''; simChanged = true; schedule();
 }
+const ICO_PLAY = '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>';
+const ICO_STOP = '<svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1" fill="currentColor"/></svg>';
+const ICO_PAUSE = '<svg viewBox="0 0 12 12"><rect x="2" y="1.5" width="3" height="9" rx=".6" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" rx=".6" fill="currentColor"/></svg>';
 function setRunBtn() {
   const b = $('#run'); b.classList.toggle('on', run.on);
-  b.innerHTML = run.on ? '<svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" rx="1" fill="currentColor"/></svg><span>Stop</span>' : '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span>Run</span>';
+  b.innerHTML = run.on ? ICO_STOP + '<span>Stop</span>' : ICO_PLAY + '<span>Run</span>';
+  const pb = $('#pause'); pb.hidden = !run.on;
+  pb.innerHTML = run.paused ? ICO_PLAY + '<span>Resume</span>' : ICO_PAUSE + '<span>Pause</span>';
 }
 $('#run').addEventListener('click', () => run.on ? stopProgram() : startProgram());
+$('#pause').addEventListener('click', () => run.paused ? resumeProgram() : pauseProgram(false));
 $('#speed').addEventListener('change', e => { run.speed = Number(e.target.value); });
+
+/* ---- Serial Monitor: bounded buffer, throttled rendering, nothing runs while it is idle ---- */
+const SER = { lines: [], cur: '', n: 0, trimmed: false, open: false, dirty: false, timer: 0 };
+const SER_MAX = 200, SER_LINE = 160, SER_FLUSH_MS = 120;
+const serOut = $('#serialOut'), serCount = $('#serialCount');
+function serialWrite(str, nl) {
+  if (SER.cur.length < SER_LINE) SER.cur = (SER.cur + str).slice(0, SER_LINE);
+  if (nl) {
+    SER.lines.push(SER.cur); SER.cur = ''; SER.n++;
+    if (SER.lines.length > SER_MAX + 50) { SER.lines = SER.lines.slice(-SER_MAX); SER.trimmed = true; }   // trim in batches
+  }
+  SER.dirty = true;
+  if (!SER.timer) SER.timer = setTimeout(serialFlush, SER_FLUSH_MS);
+}
+function serialFlush() {
+  SER.timer = 0; if (!SER.dirty) return; SER.dirty = false;
+  serCount.textContent = SER.n ? ' · ' + SER.n + (SER.n === 1 ? ' line' : ' lines') : '';
+  if (SER.n && $('#split').dataset.tab !== 'circuit') $('#tabs button[data-tab="circuit"]').setAttribute('data-badge', '1');
+  if (SER.open) renderSerial();
+}
+function renderSerial() {
+  const stick = serOut.scrollTop + serOut.clientHeight >= serOut.scrollHeight - 8;
+  const shown = SER.lines.length > SER_MAX ? SER.lines.slice(-SER_MAX) : SER.lines;
+  let t = (SER.trimmed || shown !== SER.lines ? '… older output trimmed\n' : '') + shown.join('\n');
+  if (SER.cur) t += (shown.length ? '\n' : '') + SER.cur;
+  serOut.textContent = t;
+  if (stick) serOut.scrollTop = serOut.scrollHeight;
+}
+function serialClear() {
+  SER.lines = []; SER.cur = ''; SER.n = 0; SER.trimmed = false; SER.dirty = true;
+  clearTimeout(SER.timer); SER.timer = 0; serialFlush();
+  if (SER.open) serOut.textContent = '';
+}
+function setSerialOpen(on) {
+  SER.open = on; serOut.hidden = !on;
+  $('#serialToggle').setAttribute('aria-expanded', String(on));
+  $('#serialToggle .caret').textContent = on ? '▾' : '▸';
+  if (on) { renderSerial(); serOut.scrollTop = serOut.scrollHeight; }
+}
+$('#serialToggle').addEventListener('click', () => setSerialOpen(!SER.open));
+$('#serialClear').addEventListener('click', serialClear);
 
 /* =====================================================================
    CIRCUIT GEOMETRY
@@ -733,8 +866,28 @@ function solve(depth = 0) {
   if (burnedNow && depth < 3) return solve(depth + 1);
   return out;
 }
-function markSim() { dirtySim = true; }
-function ensureSolved() { if (dirtySim) { sim = solve(); dirtySim = false; updateVisuals(); updateStatus(); } }
+function schedule() {
+  if (rafId || document.hidden) return;
+  if (visFast && !dirtyRender) {                              // display is being throttled: wake up once, when it is due
+    if (!visT) visT = setTimeout(() => { visT = 0; if (!rafId && !document.hidden) rafId = requestAnimationFrame(frame); }, Math.max(0, 100 - (performance.now() - lastVis)));
+    return;
+  }
+  rafId = requestAnimationFrame(frame);
+}
+function markSim() { dirtySim = true; circuitDirty = true; schedule(); }      // the circuit itself changed
+function markPins() { dirtySim = true; schedule(); }                          // only pin states changed
+const pinSig = () => { let k = ''; for (const n of PIN_OPTS) { const st = pins[n]; k += st.mode[6] || st.mode[0]; k += st.level; } return k; };
+/* solve only when the circuit or the pin states really differ from the last solved state */
+function solveIfNeeded() {
+  if (!dirtySim) return false;
+  dirtySim = false;
+  const sig = pinSig();
+  if (!circuitDirty && sig === lastSig) return false;
+  sim = solve(); circuitDirty = false; lastSig = sig; simChanged = true;
+  return true;
+}
+function markRender() { dirtyRender = true; schedule(); }
+function ensureSolved() { if (solveIfNeeded()) schedule(); }
 
 /* =====================================================================
    CIRCUIT RENDERING
@@ -769,7 +922,8 @@ function buildStatic() {
     if (c % 5 === 4 || c === 0) { const x = X0 + PITCH * c; const t = sv('text', { x, y: 262, 'font-size': 8.5, 'text-anchor': 'middle', fill: '#8c8672', 'font-family': 'JetBrains Mono, monospace' }, bb); t.textContent = c + 1; }
   }
   ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].forEach((l, r) => { sv('text', { x: 56, y: ROWY[r] + 3, 'font-size': 8.5, 'text-anchor': 'middle', fill: '#8c8672', 'font-family': 'JetBrains Mono, monospace' }, bb).textContent = l; });
-  for (const t of TERMS) if (t.t.startsWith('hole') || t.t.startsWith('rail')) sv('rect', { x: t.x - 2.6, y: t.y - 2.6, width: 5.2, height: 5.2, rx: 1.2, fill: '#6f6a58' }, bb);
+  { let d = ''; for (const t of TERMS) if (t.t.startsWith('hole') || t.t.startsWith('rail')) d += `M${t.x - 2},${t.y - 2}h4v4h-4z`;
+    sv('path', { d, fill: '#6f6a58', stroke: '#6f6a58', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }, bb); }
 
   /* arduino */
   const ar = sv('g', {}, board);
@@ -807,9 +961,14 @@ function buildStatic() {
   gParts = sv('g', {}, board); gWires = sv('g', {}, board); gPreview = sv('g', { 'pointer-events': 'none' }, board);
 }
 
+function mkRec(p, g) {
+  if (p.type === 'led') return { glow: $('.glow', g), dome: $('.dome', g), ma: $('.ma', g), gOp: null, dOp: null, txt: null };
+  if (p.type === 'btn') { const cap = $('[data-cap]', g); return { cap, hl: $('.caphl', g), lbl: $('.btnlbl', g), cy: +cap.getAttribute('cy') - (p.pressed ? 1.5 : 0), pressed: !!p.pressed }; }
+  return null;
+}
 function renderCircuit() {
-  gParts.textContent = ''; gWires.textContent = '';
-  for (const p of C.parts) drawPart(p);
+  gParts.textContent = ''; gWires.textContent = ''; partEls.clear(); renderedBurned.clear();
+  for (const p of C.parts) partEls.set(p.id, mkRec(p, drawPart(p)));
   for (const w of C.wires) drawWire(w);
   dirtyRender = false; updateVisuals(); updateInspector();
 }
@@ -835,6 +994,8 @@ function drawWire(w) {
   for (const q of [a, b]) { sv('circle', { cx: q.x, cy: q.y, r: 4.6, fill: wireColor(w), stroke: '#0008', 'stroke-width': 1 }, g); }
   sv('path', { d, fill: 'none', stroke: 'transparent', 'stroke-width': 14, 'stroke-linecap': 'round', class: 'touch-none', style: 'cursor:pointer' }, g);
 }
+const partEls = new Map(), renderedBurned = new Map();
+let lastL13 = null;
 function drawPart(p) {
   const L = legPositions(p);
   const sel = selected && selected.kind === 'part' && selected.id === p.id;
@@ -843,10 +1004,11 @@ function drawPart(p) {
   if (p.type === 'led') drawLED(g, p, L, sel);
   else if (p.type === 'res') drawRes(g, p, L, sel);
   else drawBtn(g, p, L, sel);
+  return g;
 }
 function drawLED(g, p, L, sel) {
   const a = L[0], c = L[1], mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2, col = LEDCOL[p.color];
-  g.dataset.cx = mx; g.dataset.cy = my;
+  g.dataset.cx = mx; g.dataset.cy = my; renderedBurned.set(p.id, !!p.burned);
   sv('line', { x1: a.x, y1: a.y, x2: mx, y2: my, stroke: '#b4bac2', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
   sv('line', { x1: c.x, y1: c.y, x2: mx, y2: my, stroke: '#b4bac2', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
   if (sel) sv('circle', { cx: mx, cy: my, r: 15.5, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-dasharray': '3 3' }, g);
@@ -895,31 +1057,41 @@ function drawBtn(g, p, L, sel) {
   sv('rect', { x: x0 + 3, y: y0 + 3, width: x1 - x0 - 6, height: y1 - y0 - 6, rx: 3, fill: 'none', stroke: '#ffffff18' }, g);
   for (const q of L) sv('circle', { cx: q.x, cy: q.y, r: 3.3, fill: '#c3c8ce', stroke: '#6f757d' }, g);
   sv('circle', { cx: cx, cy: cy + (p.pressed ? 1.5 : 0), r: p.pressed ? 10 : 11.5, fill: p.pressed ? '#8f2020' : '#d63a3a', stroke: '#1d1d1d', 'stroke-width': 1.4, 'data-cap': 1 }, g);
-  if (!p.pressed) sv('circle', { cx: cx - 3, cy: cy - 4, r: 3, fill: '#fff', opacity: .3 }, g);
-  sv('text', { x: cx, y: y1 + 12, 'font-size': 8.5, 'font-family': 'JetBrains Mono, monospace', fill: '#222', 'text-anchor': 'middle', 'font-weight': 600 }, g).textContent = p.pressed ? 'PRESSED' : 'press me';
+  sv('circle', { cx: cx - 3, cy: cy - 4, r: 3, fill: '#fff', opacity: .3, class: 'caphl', display: p.pressed ? 'none' : 'inline' }, g);
+  sv('text', { x: cx, y: y1 + 12, class: 'btnlbl', 'font-size': 8.5, 'font-family': 'JetBrains Mono, monospace', fill: '#222', 'text-anchor': 'middle', 'font-weight': 600 }, g).textContent = p.pressed ? 'PRESSED' : 'press me';
   if (!p.hole) loose(g, cx, y0 - 2);
 }
 
+/* only touches the DOM when a value actually changed */
 function updateVisuals() {
   for (const p of C.parts) {
-    if (p.type !== 'led') continue;
-    const g = gParts.querySelector(`[data-part="${p.id}"]`); if (!g) continue;
-    const I = sim.ledI[p.id] || 0, br = clamp(Math.pow(clamp(I / 0.015, 0, 1.3), 0.6), 0, 1.15);
-    const glow = $('.glow', g), dome = $('.dome', g), ma = $('.ma', g);
-    if (glow) glow.setAttribute('opacity', br.toFixed(2));
-    if (dome) dome.setAttribute('opacity', (0.55 + 0.45 * Math.min(1, br)).toFixed(2));
-    if (ma) ma.textContent = p.burned ? 'BURNED' : (I > 0.0002 ? (I * 1000).toFixed(1) + ' mA' : '');
-    if (ma && p.burned) ma.setAttribute('fill', '#c43d2f');
+    const rec = partEls.get(p.id); if (!rec) continue;
+    if (p.type === 'led') {
+      const I = sim.ledI[p.id] || 0, br = clamp(Math.pow(clamp(I / 0.015, 0, 1.3), 0.6), 0, 1.15);
+      const gOp = br.toFixed(2), dOp = (0.55 + 0.45 * Math.min(1, br)).toFixed(2);
+      if (rec.glow && rec.gOp !== gOp) { rec.glow.setAttribute('opacity', gOp); rec.gOp = gOp; }
+      if (rec.dome && rec.dOp !== dOp) { rec.dome.setAttribute('opacity', dOp); rec.dOp = dOp; }
+      const txt = p.burned ? 'BURNED' : (I > 0.0002 ? (I * 1000).toFixed(1) + ' mA' : '');
+      if (rec.ma && rec.txt !== txt) { rec.ma.textContent = txt; rec.txt = txt; if (p.burned) rec.ma.setAttribute('fill', '#c43d2f'); }
+    } else {
+      const pr = !!p.pressed;
+      if (rec.pressed !== pr) {
+        rec.pressed = pr;
+        rec.cap.setAttribute('cy', rec.cy + (pr ? 1.5 : 0)); rec.cap.setAttribute('r', pr ? 10 : 11.5); rec.cap.setAttribute('fill', pr ? '#8f2020' : '#d63a3a');
+        rec.hl.setAttribute('display', pr ? 'none' : 'inline'); rec.lbl.textContent = pr ? 'PRESSED' : 'press me';
+      }
+    }
   }
-  const l13 = pins.D13.mode === 'OUTPUT' && pins.D13.level;
-  if (onboardL) { onboardL.setAttribute('fill', l13 ? '#ffb020' : '#5a3a10'); onboardLhalo.setAttribute('opacity', l13 ? 1 : 0); }
+  const l13 = pins.D13.mode === 'OUTPUT' && pins.D13.level ? 1 : 0;
+  if (onboardL && l13 !== lastL13) { lastL13 = l13; onboardL.setAttribute('fill', l13 ? '#ffb020' : '#5a3a10'); onboardLhalo.setAttribute('opacity', l13 ? 1 : 0); }
 }
+function burnedChanged() { for (const p of C.parts) if (p.type === 'led' && !!p.burned !== !!renderedBurned.get(p.id)) return true; return false; }
 
 /* =====================================================================
    CIRCUIT INTERACTION
    ===================================================================== */
 const toSvg = e => { const pt = board.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = board.getScreenCTM(); return m ? pt.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
-function nearestTerm(P, maxD) { let best = null; for (const t of TERMS) { const d = Math.hypot(t.x - P.x, t.y - P.y); if (d <= maxD && (!best || d < best.d)) best = { ...t, d }; } return best; }
+function nearestTerm(P, maxD) { let best = null, bd = 0; const m2 = maxD * maxD; for (const t of TERMS) { const dx = t.x - P.x, dy = t.y - P.y, d = dx * dx + dy * dy; if (d <= m2 && (!best || d < bd)) { best = t; bd = d; } } return best ? { ...best, d: Math.sqrt(bd) } : null; }
 const WCOLORS = ['#1e88e5', '#43a047', '#fdd835', '#fb8c00', '#8e24aa', '#00acc1'];
 let wireN = 0;
 let cdrag = null;
@@ -933,7 +1105,7 @@ board.addEventListener('pointerdown', e => {
     select({ kind: 'part', id: p.id });
     const an = anchorXY(p);
     cdrag = { kind: 'part', id: p.id, grab: { x: P.x - an.x, y: P.y - an.y }, x0: e.clientX, y0: e.clientY, moved: false, cap: !!e.target.closest('[data-cap]') };
-    if (p.type === 'btn' && cdrag.cap) { p.pressed = true; markSim(); dirtyRender = true; }
+    if (p.type === 'btn' && cdrag.cap) { p.pressed = true; markSim(); }
     attachC(); return;
   }
   const wireEl = e.target.closest('[data-wire]');
@@ -944,16 +1116,25 @@ board.addEventListener('pointerdown', e => {
 });
 function attachC() { window.addEventListener('pointermove', onCMove); window.addEventListener('pointerup', onCUp); window.addEventListener('pointercancel', onCUp); }
 function detachC() { window.removeEventListener('pointermove', onCMove); window.removeEventListener('pointerup', onCUp); window.removeEventListener('pointercancel', onCUp); }
-function onCMove(e) {
+let cRaf = 0, cEv = null, prev = null;
+function onCMove(e) {                          // at most one update per frame
+  cEv = e;
+  if (!cRaf) cRaf = requestAnimationFrame(() => { cRaf = 0; if (cdrag && cEv) processCMove(cEv); });
+}
+function processCMove(e) {
   if (!cdrag) return;
   const P = toSvg(e);
   if (cdrag.kind === 'wire') {
-    gPreview.textContent = '';
     const a = cdrag.from, t = nearestTerm(P, 12), b = t || P;
     const d = wirePath(a, b);
-    sv('path', { d, fill: 'none', stroke: '#0008', 'stroke-width': 6, 'stroke-linecap': 'round' }, gPreview);
-    sv('path', { d, fill: 'none', stroke: '#ffd54a', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': '1 7' }, gPreview);
-    if (t) sv('circle', { cx: t.x, cy: t.y, r: 8, fill: 'none', stroke: '#ffd54a', 'stroke-width': 2 }, gPreview);
+    if (!prev) prev = {
+      sh: sv('path', { fill: 'none', stroke: '#0008', 'stroke-width': 6, 'stroke-linecap': 'round' }, gPreview),
+      ln: sv('path', { fill: 'none', stroke: '#ffd54a', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-dasharray': '1 7' }, gPreview),
+      ring: sv('circle', { r: 8, fill: 'none', stroke: '#ffd54a', 'stroke-width': 2, display: 'none' }, gPreview),
+    };
+    prev.sh.setAttribute('d', d); prev.ln.setAttribute('d', d);
+    if (t) { prev.ring.setAttribute('cx', t.x); prev.ring.setAttribute('cy', t.y); prev.ring.setAttribute('display', 'inline'); }
+    else prev.ring.setAttribute('display', 'none');
     return;
   }
   const p = C.parts.find(q => q.id === cdrag.id); if (!p) return;
@@ -962,18 +1143,20 @@ function onCMove(e) {
   const pos = { x: P.x - cdrag.grab.x, y: P.y - cdrag.grab.y };
   const h = trySnap(p, pos);
   if (h) { p.hole = h; } else { p.hole = null; p.x = pos.x; p.y = pos.y; }
-  markSim(); dirtyRender = true;
+  markSim(); markRender();
 }
 function onCUp(e) {
   detachC();
   if (!cdrag) return;
+  if (cRaf) { cancelAnimationFrame(cRaf); cRaf = 0; }
+  if (cdrag.kind === 'part' && cdrag.moved) processCMove(e);     // final position from the release event
   const P = toSvg(e), c = cdrag; cdrag = null;
   if (c.kind === 'wire') {
-    gPreview.textContent = '';
+    gPreview.textContent = ''; prev = null;
     const t = nearestTerm(P, 12);
     if (t && t.t !== c.from.t && !C.wires.some(w => (w.a === c.from.t && w.b === t.t) || (w.b === c.from.t && w.a === t.t))) {
       const w = { id: nid(), a: c.from.t, b: t.t, color: WCOLORS[wireN++ % WCOLORS.length] };
-      C.wires.push(w); select({ kind: 'wire', id: w.id }); markSim(); dirtyRender = true; save();
+      C.wires.push(w); select({ kind: 'wire', id: w.id }); markSim(); markRender(); save();
     }
     return;
   }
@@ -982,7 +1165,7 @@ function onCUp(e) {
   const r = board.getBoundingClientRect(), wrap = $('#boardWrap').getBoundingClientRect();
   const outside = e.clientX < wrap.left || e.clientX > wrap.right || e.clientY < wrap.top || e.clientY > wrap.bottom;
   if (c.moved && outside) { C.parts.splice(C.parts.indexOf(p), 1); select(null); }
-  markSim(); dirtyRender = true; save();
+  markSim(); if (c.moved) { markRender(); save(); }
 }
 /* drag a new part out of the tray */
 $('#tray').addEventListener('pointerdown', e => {
@@ -995,12 +1178,19 @@ $('#tray').addEventListener('pointerdown', e => {
   C.parts.push(p); select({ kind: 'part', id: p.id });
   cdrag = { kind: 'part', id: p.id, grab: { x: 0, y: 0 }, x0: e.clientX, y0: e.clientY, moved: true, cap: false };
   const h = trySnap(p, P); if (h) p.hole = h;
-  markSim(); dirtyRender = true; attachC();
+  markSim(); markRender(); attachC();
 });
-function select(s) { selected = s; dirtyRender = true; }
+function select(s) { if (s ? (selected && s.kind === selected.kind && s.id === selected.id) : !selected) return; selected = s; markRender(); }
 
 /* inspector */
+let lastInsKey = null;
+function insKey() {
+  if (!selected) return '';
+  if (selected.kind === 'wire') { const w = C.wires.find(x => x.id === selected.id); return w ? 'w' + w.id + w.a + w.b : 'x'; }
+  const p = C.parts.find(x => x.id === selected.id); return p ? 'p' + p.id + p.type + (p.color || '') + (p.ohms || '') : 'x';
+}
 function updateInspector() {
+  const k = insKey(); if (k === lastInsKey) return; lastInsKey = k;
   const ins = $('#inspector'); ins.textContent = '';
   if (!selected) { ins.appendChild(el('span', 'muted', 'Drag parts onto the breadboard. Drag from any hole or pin to draw a wire. Hold the red button cap to press it.')); return; }
   if (selected.kind === 'wire') {
@@ -1014,13 +1204,13 @@ function updateInspector() {
   if (p.type === 'led') {
     const s = el('select'); s.setAttribute('aria-label', 'LED colour');
     Object.keys(LEDCOL).forEach(c => { const o = el('option', '', c); o.value = c; if (c === p.color) o.selected = true; s.appendChild(o); });
-    s.onchange = () => { p.color = s.value; markSim(); dirtyRender = true; save(); }; ins.appendChild(s);
+    s.onchange = () => { p.color = s.value; markSim(); markRender(); save(); }; ins.appendChild(s);
     ins.appendChild(el('span', 'muted', 'Long leg (+) is the anode. Current only flows from + to −.'));
   }
   if (p.type === 'res') {
     const s = el('select'); s.setAttribute('aria-label', 'Resistance');
     OHMS.forEach(o => { const op = el('option', '', fmtOhm(o)); op.value = o; if (o === p.ohms) op.selected = true; s.appendChild(op); });
-    s.onchange = () => { p.ohms = Number(s.value); markSim(); dirtyRender = true; save(); }; ins.appendChild(s);
+    s.onchange = () => { p.ohms = Number(s.value); markSim(); markRender(); save(); }; ins.appendChild(s);
   }
   if (p.type !== 'btn') { const r = el('button', 'btn', 'Rotate'); r.onclick = () => rotateSel(); ins.appendChild(r); }
   const d = el('button', 'btn', 'Delete'); d.onclick = delSel; ins.appendChild(d);
@@ -1035,13 +1225,13 @@ function rotateSel() {
       if (ok) break; p.o = (p.o + 1) % n;
     }
   }
-  markSim(); dirtyRender = true; save();
+  markSim(); markRender(); save();
 }
 function delSel() {
   if (!selected) return;
   if (selected.kind === 'wire') C.wires = C.wires.filter(w => w.id !== selected.id);
   else C.parts = C.parts.filter(p => p.id !== selected.id);
-  selected = null; markSim(); dirtyRender = true; save();
+  selected = null; markSim(); markRender(); save();
 }
 window.addEventListener('keydown', e => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); delSel(); }
@@ -1072,6 +1262,7 @@ function updateStatus() {
   for (const p of C.parts) if (p.type !== 'led' && !p.hole) out.push({ k: 'warn', t: `The ${p.type === 'res' ? 'resistor' : 'button'} is not plugged into the breadboard.` });
   if (sim.i5 > 0.5) out.push({ k: 'err', t: `5V is shorted to GND (${sim.i5.toFixed(1)} A). Remove the wire that joins them.` });
   for (const pn in sim.pinI) if (sim.pinI[pn] > 0.04) out.push({ k: 'err', t: `Pin ${pn} is pushing ${(sim.pinI[pn] * 1000).toFixed(0)} mA. An Arduino pin can only give about 40 mA.` });
+  if (run.paused) out.unshift({ k: 'info', t: run.auto ? 'Paused while the app is in the background. It continues when you come back.' : 'Paused. Press Resume to continue.' });
   if (!out.length) out.push({ k: 'info', t: run.on ? 'Program running. Nothing is lit yet.' : 'Press Run to start the program.' });
   const key = JSON.stringify(out); if (key === lastStatusKey) return; lastStatusKey = key; setStatus(out.slice(0, 6));
 }
@@ -1133,6 +1324,21 @@ const LESSONS = {
       return { stacks: [{ x: 24, y: 24, block: prog }], parts: [P('led', { color: 'red', hole: { c: 12, r: 1 } })], wires: [Wr('pin:D13', 'hole:12:3', 0), Wr('pin:GND', 'hole:13:3', 1)] };
     },
   },
+  serial: {
+    title: 'Lesson 5 · Serial Monitor',
+    goal: 'Hold the button: the LED lights up and the Serial Monitor prints “Button pressed”. Open the Serial Monitor under the circuit.',
+    hint: 'Serial.println sends a line of text to your computer, which is how real Arduino programs tell you what they are doing. Try Serial.print with a “read pin D2” block dropped into its text box, it prints 1 (HIGH) or 0 (LOW).',
+    build() {
+      const loop = mk('forever');
+      const ie = mk('ifelse', { cond: mk('pinis', { pin: 'D2', lvl: 'LOW' }) });
+      ie.mouths[0] = chain(mk('write', { pin: 'D13', val: 'HIGH' }), mk('serialprintln', { v: 'Button pressed' }));
+      ie.mouths[1] = mk('write', { pin: 'D13', val: 'LOW' });
+      loop.mouths[0] = chain(ie, mk('wait', { ms: 300 }));
+      const prog = chain(mk('start'), mk('pinmode', { pin: 'D13', mode: 'OUTPUT' }), mk('pinmode', { pin: 'D2', mode: 'INPUT_PULLUP' }), loop);
+      return { stacks: [{ x: 24, y: 24, block: prog }], parts: [...ledRes(4, 'green'), P('btn', { hole: { c: 19, r: 4 } })],
+        wires: [Wr('pin:D13', 'hole:4:3', 0), Wr('pin:GND', 'hole:9:3', 1), Wr('pin:D2', 'hole:19:2', 2), Wr('pin:GND2', 'hole:19:7', 3)] };
+    },
+  },
   sandbox: {
     title: 'Sandbox · Build anything',
     goal: 'An empty board. Drag parts from the tray, draw wires, and snap blocks together.',
@@ -1153,7 +1359,7 @@ function loadLesson(id) {
   ws.stacks = L.stacks.map(s => ({ id: nid(), ...s }));
   C.parts = L.parts; C.wires = L.wires; selected = null;
   $('#lesson').value = id;
-  renderLessonCard(); renderWS(); markSim(); dirtyRender = true; lastStatusKey = ''; save();
+  renderLessonCard(); renderWS(); markSim(); markRender(); lastStatusKey = ''; save();
 }
 const lessonSel = $('#lesson');
 for (const id in LESSONS) { const o = el('option', '', LESSONS[id].title.replace(' · ', ': ')); o.value = id; lessonSel.appendChild(o); }
@@ -1165,7 +1371,9 @@ $('#reset').addEventListener('click', () => loadLesson(currentLesson));
    ===================================================================== */
 const KEY = 'sparkbench:v1';
 let saveT = 0;
-function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify({ lesson: currentLesson, ws, C })); } catch (e) {} }, 350); }
+let saveDirty = false;
+function saveNow() { clearTimeout(saveT); saveT = 0; if (!saveDirty) return; saveDirty = false; try { localStorage.setItem(KEY, JSON.stringify({ lesson: currentLesson, ws, C })); } catch (e) {} }
+function save() { saveDirty = true; clearTimeout(saveT); saveT = setTimeout(saveNow, 350); }
 function restore() {
   try {
     const raw = localStorage.getItem(KEY); if (!raw) return false;
@@ -1181,19 +1389,41 @@ function restore() {
    TABS (phone), main loop, boot
    ===================================================================== */
 $$('#tabs button').forEach(b => b.addEventListener('click', () => {
-  $('#split').dataset.tab = b.dataset.tab;
+  $('#split').dataset.tab = b.dataset.tab; b.removeAttribute('data-badge');
   $$('#tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
 }));
+let lastVis = 0, visFast = false, visT = 0;
 function frame() {
-  if (dirtySim) { sim = solve(); dirtySim = false; dirtyRender = true; updateStatus(); }
-  if (dirtyRender) renderCircuit();
-  requestAnimationFrame(frame);
+  rafId = 0;
+  const now = performance.now();
+  if (visFast && !dirtyRender && now - lastVis < 100) {     // the state changes on every frame: draw at most 10x per second
+    if (!visT) visT = setTimeout(() => { visT = 0; if (!rafId && !document.hidden) rafId = requestAnimationFrame(frame); }, 100 - (now - lastVis));
+    return;
+  }
+  solveIfNeeded();
+  if (dirtyRender || burnedChanged()) renderCircuit();      // structure changed (part moved, LED burned...)
+  else if (simChanged) updateVisuals();                     // only values changed: update in place
+  else return;
+  visFast = now - lastVis < 40; lastVis = now;
+  if (simChanged) { simChanged = false; updateStatus(); }
 }
+function onVisibility() {
+  if (document.hidden) {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    pauseProgram(true);                                     // nothing runs while the app is in the background
+    saveNow();
+  } else {
+    if (run.paused && run.auto) resumeProgram();
+    dirtyRender = true; schedule();
+  }
+}
+document.addEventListener('visibilitychange', onVisibility);
+window.addEventListener('pagehide', saveNow);
 buildStatic(); buildPalette();
 if (!restore()) { currentLesson = 'blink'; const L = LESSONS.blink.build(); ws.stacks = L.stacks.map(s => ({ id: nid(), ...s })); C.parts = L.parts; C.wires = L.wires; }
 lessonSel.value = currentLesson; renderLessonCard(); renderWS(); setRunBtn();
-requestAnimationFrame(frame);
-window.__sb = { ws, C, pins, run, get sim() { return sim; }, solve, startProgram, stopProgram, loadLesson, LESSONS, idx: () => idx, markSim };
+schedule();
+window.__sb = { ws, C, pins, run, SER, pauseProgram, resumeProgram, serialClear, setSerialOpen, partEls, get rafId() { return rafId; }, get sim() { return sim; }, solve, startProgram, stopProgram, loadLesson, LESSONS, idx: () => idx, markSim };
 })();
 </script>
 
