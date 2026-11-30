@@ -9,12 +9,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Arrange project files
         run: |
-          mkdir -p app/src/main/assets app/src/main/java/app/sparkbench app/src/main/res/values app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26
-          mv index.html app/src/main/assets/
+          mkdir -p app/src/main/assets app/src/main/java/app/sparkbench app/src/main/res/values app/src/main/res/drawable-nodpi app/src/main/res/mipmap-anydpi-v26
+          mv index.html bg.jpg app/src/main/assets/
           mv MainActivity.java app/src/main/java/app/sparkbench/
           mv AndroidManifest.xml app/src/main/
           mv styles.xml colors.xml app/src/main/res/values/
-          mv ic_foreground.xml app/src/main/res/drawable/
+          mv ic_art.png app/src/main/res/drawable-nodpi/
           mv ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/
           mv app-build.gradle app/build.gradle
           find . -path ./.git -prune -o -type f -print | sort

@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en"><head>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Al's Simulator</title>
@@ -118,9 +119,12 @@ button,select,input{font:inherit;color:inherit}
 .tray-item .dot{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 .tray-item .res-ico{width:20px;height:8px;border-radius:4px;background:#d8b98a;border:1px solid #a88957}
 .tray-item .btn-ico{width:12px;height:12px;border-radius:3px;background:#3a3f48;position:relative}
+.tray-item .ir-ico{width:14px;height:12px;border-radius:3px;background:#1d4f9e;border-bottom:3px solid #e9edf5}
+.tray-item .pir-ico{width:14px;height:12px;border-radius:3px;background:#2b6b3a;position:relative}
+.tray-item .pir-ico::after{content:"";position:absolute;left:3px;top:2px;width:8px;height:8px;border-radius:50%;background:#f6f2e4}
 .tray-item .btn-ico::after{content:"";position:absolute;inset:3px;border-radius:50%;background:#d63a3a}
 .board-wrap{flex:1;min-height:0;overflow:auto;background:var(--surface);position:relative}
-#board{display:block;width:100%;height:100%;min-width:640px;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+#board{display:block;width:100%;height:100%;min-width:640px;touch-action:none;user-select:none;-webkit-user-select:none}
 #board .touch-none{touch-action:none}
 .inspector{border-top:1px solid var(--line);padding:7px 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;height:58px;flex:none;overflow:auto;font-size:13px}
 .inspector .ins-t{font-weight:600}
@@ -146,8 +150,60 @@ button,select,input{font:inherit;color:inherit}
 .serial pre[hidden]{display:none}
 .ws,.board-wrap,.palette{overscroll-behavior:contain}
 body{-webkit-tap-highlight-color:transparent}
+.taphint{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:7px 14px;border-radius:99px;font-size:13px;font-weight:600;z-index:50;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.taphint:empty{display:none}
 .tabs button[data-badge]::after{content:" ●";color:var(--accent);font-size:10px}
 
+.modebar{display:flex;align-items:center;gap:10px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--surface2);flex:none}
+.modehint{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:2px;flex:none}
+.seg button{border:0;background:none;padding:5px 14px;border-radius:7px;font:600 12.5px var(--ui);color:var(--muted);cursor:pointer}
+.seg button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+#paneBlocks[data-mode="code"] .blocks-wrap{display:none}
+#paneBlocks[data-mode="blocks"] .codepane{display:none}
+.codepane{flex:1;min-height:0;display:flex;flex-direction:column}
+.codetools{display:flex;gap:6px;padding:6px 8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);flex:none}
+.codetools select{font:600 12.5px var(--ui);padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.ced{flex:1;min-height:140px;display:flex;position:relative;background:var(--ws);overflow:hidden;font:13px/20px var(--mono);-webkit-text-size-adjust:none;text-size-adjust:none}
+.ced-gutw{width:40px;flex:none;overflow:hidden;background:var(--surface2);border-right:1px solid var(--line)}
+.ced-gut{padding:8px 7px 8px 0;text-align:right;color:var(--muted);white-space:pre;font:inherit;will-change:transform}
+.ced-main{flex:1;min-width:0;position:relative;overflow:hidden}
+.ced-layer{position:absolute;left:0;top:0;min-width:100%;will-change:transform}
+.ced-layer pre{margin:0;padding:8px 10px;font:inherit;white-space:pre;color:var(--ink);tab-size:2;letter-spacing:0;font-variant-ligatures:none;pointer-events:none}
+.ced-line{position:absolute;left:0;right:0;top:8px;height:20px;display:none;pointer-events:none}
+.ced-line.cur{background:rgba(255,224,102,.35);box-shadow:inset 3px 0 0 #f0b400}
+.ced-line.err{background:rgba(220,60,50,.22);box-shadow:inset 3px 0 0 var(--stop)}
+.ced textarea{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:8px 10px;border:0;outline:0;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);resize:none;font:inherit;white-space:pre;overflow:auto;tab-size:2;letter-spacing:0;font-variant-ligatures:none;touch-action:pan-x pan-y}
+.ced textarea::selection{background:rgba(0,127,138,.3);-webkit-text-fill-color:transparent}
+.ced i{font-style:normal}
+.ced .c{color:var(--syn-cm)} .ced .s{color:var(--syn-str)} .ced .p{color:var(--syn-pp)} .ced .n{color:var(--syn-num)} .ced .k{color:var(--syn-kw);font-weight:600} .ced .q{color:var(--syn-const)} .ced .f{color:var(--syn-fn)}
+.codekeys{display:flex;gap:4px;overflow-x:auto;padding:5px 8px;border-top:1px solid var(--line);background:var(--surface2);flex:none;scrollbar-width:none}
+.codekeys::-webkit-scrollbar{display:none}
+.codekeys button{flex:none;min-width:36px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font:600 13px var(--mono);cursor:pointer;touch-action:manipulation}
+.codemsg{padding:6px 10px;border-top:1px solid var(--line);font-size:12.5px;max-height:90px;overflow:auto;flex:none}
+.codemsg.ok{color:var(--good)} .codemsg.warn{color:var(--warn)} .codemsg.err{color:var(--stop);font-weight:600}
+.cm-line[tabindex]{cursor:pointer}
+:root{--syn-kw:#8a3fc4;--syn-fn:#006f8a;--syn-num:#b4540a;--syn-str:#177a3f;--syn-cm:#7b8f96;--syn-pp:#a1447a;--syn-const:#b0447a}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--syn-kw:#c792ea;--syn-fn:#5fd0e0;--syn-num:#f0a050;--syn-str:#8bd88b;--syn-cm:#6f8790;--syn-pp:#e58bb8;--syn-const:#f290c0}}
+:root[data-theme="dark"]{--syn-kw:#c792ea;--syn-fn:#5fd0e0;--syn-num:#f0a050;--syn-str:#8bd88b;--syn-cm:#6f8790;--syn-pp:#e58bb8;--syn-const:#f290c0}
+
+/* ---- Espada theme (Las Noches): dark night, bone white and emerald. Original artwork. ---- */
+:root[data-skin="espada"]{
+  --bg:#05070b; --surface:#0f151b; --surface2:#17212a; --ink:#e8f1ee; --muted:#90a7a5; --line:#24343a;
+  --accent:#2ee6a6; --accent-ink:#03140e; --accent-soft:#0f3a30; --stop:#ff6b5e; --warn:#f0b050; --good:#5fe0a0;
+  --ws:#0b1116; --ws-dot:#1a2a30; --c-control:#9a7412; --c-pins:#0e8f6e; --c-logic:#5b4bb5; --c-serial:#b04376;
+  --syn-kw:#c7a6ff; --syn-fn:#5fe0d0; --syn-num:#f0b050; --syn-str:#8be0a0; --syn-cm:#6f8a8c; --syn-pp:#ee93bd; --syn-const:#ff9fc9;
+  color-scheme:dark;
+}
+:root[data-skin="espada"] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%2304060a'/%3E%3Cstop offset='.6' stop-color='%230a1319'/%3E%3Cstop offset='1' stop-color='%2312262a'/%3E%3C/linearGradient%3E%3CradialGradient id='m'%3E%3Cstop offset='0' stop-color='%23bdf3de' stop-opacity='.30'/%3E%3Cstop offset='1' stop-color='%23bdf3de' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Ccircle cx='840' cy='96' r='200' fill='url(%23m)'/%3E%3Cpath d='M850 36A62 62 0 0 0 850 160A78 78 0 0 1 850 36Z' fill='%23eaf6f0'/%3E%3Cg fill='%23cfe9df'%3E%3Ccircle cx='120' cy='90' r='1.6'/%3E%3Ccircle cx='260' cy='170' r='1.2'/%3E%3Ccircle cx='430' cy='60' r='1.8'/%3E%3Ccircle cx='560' cy='140' r='1.2'/%3E%3Ccircle cx='690' cy='80' r='1.5'/%3E%3Ccircle cx='1090' cy='120' r='1.6'/%3E%3Ccircle cx='1010' cy='260' r='1.2'/%3E%3Ccircle cx='330' cy='280' r='1.3'/%3E%3Ccircle cx='780' cy='300' r='1.1'/%3E%3Ccircle cx='60' cy='300' r='1.4'/%3E%3C/g%3E%3Cpath d='M0 640Q220 590 430 635T820 628T1200 600V800H0Z' fill='%2317302f'/%3E%3Cg fill='%230b161b'%3E%3Cpath d='M90 690V470l34-20 24 15 20-12V690Z'/%3E%3Cpath d='M150 690V540l22-12 18 8V690Z'/%3E%3Cpath d='M980 700V430l30-26 28 18 22-14V700Z'/%3E%3Cpath d='M1070 700V520l24-10 16 9V700Z'/%3E%3C/g%3E%3Cpath d='M0 720Q300 670 600 705T1200 690V800H0Z' fill='%231f3d3d'/%3E%3Cpath d='M0 770Q350 730 700 760T1200 750V800H0Z' fill='%23274a47'/%3E%3C/svg%3E") center bottom/cover no-repeat}
+:root[data-skin="espada"].has-bg body::after{content:"";position:fixed;right:0;bottom:0;width:min(62vh,520px);height:min(62vh,520px);z-index:-1;pointer-events:none;background:url(bg.jpg) center/cover no-repeat;opacity:.2;-webkit-mask-image:linear-gradient(to left,#000 35%,transparent 100%);mask-image:linear-gradient(to left,#000 35%,transparent 100%)}
+:root[data-skin="espada"] .pane,:root[data-skin="espada"] .lesson{background:rgba(11,16,21,.84)}
+:root[data-skin="espada"] .lesson{border-left:3px solid var(--accent)}
+:root[data-skin="espada"] .btn.run:not(.on){box-shadow:0 0 14px rgba(46,230,166,.4)}
+:root[data-skin="espada"] .brand span{letter-spacing:.02em}
+.skin-avatar{display:none}
+:root[data-skin="espada"].has-bg .skin-avatar{display:block;width:40px;height:40px;border-radius:50%;border:2px solid var(--accent);box-shadow:0 0 12px rgba(46,230,166,.45);background:url(bg.jpg) 50% 58%/175% no-repeat;flex:none}
+.btn.skin[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 @media (max-width:860px){
   body{padding-block:8px}
   #board{height:auto;min-width:620px}
@@ -176,6 +232,8 @@ body{-webkit-tap-highlight-color:transparent}
     <label class="field">Lesson <select id="lesson"></select></label>
     <label class="field speed">Speed <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
     <div class="spacer"></div>
+    <button class="btn skin" id="skin" aria-pressed="true" title="Switch the Espada theme on or off">☾ Espada</button>
+    <span class="skin-avatar" aria-hidden="true"></span>
     <button class="btn" id="reset" title="Reload this lesson's starting blocks and circuit">Reset lesson</button>
     <button class="btn" id="pause" hidden title="Freeze the program. Nothing is simulated until you resume."></button>
     <button class="btn run" id="run"><svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg><span>Run</span></button>
@@ -189,11 +247,18 @@ body{-webkit-tap-highlight-color:transparent}
   </nav>
 
   <main class="split" id="split" data-tab="blocks">
-    <section class="pane" id="paneBlocks" aria-label="Block editor">
+    <section class="pane" id="paneBlocks" data-mode="blocks" aria-label="Block and code editor">
+      <div class="modebar"><div class="seg" role="tablist" aria-label="Editor mode"><button id="modeBlocks" role="tab" aria-selected="true">Blocks</button><button id="modeCode" role="tab" aria-selected="false">Code</button></div><span class="modehint">Same program, two ways to write it</span></div>
       <div class="blocks-wrap">
         <aside class="palette" id="palette" aria-label="Block palette"></aside>
         <div class="ws" id="ws"><div class="ws-canvas" id="wsCanvas"></div><div class="ws-empty" id="wsEmpty" hidden>Drag blocks here from the palette. Drop a block back on the palette to delete it.</div></div>
         <button class="pal-toggle" id="palToggle">+ Blocks</button>
+      </div>
+      <div class="codepane" id="codePane">
+        <div class="codetools"><button class="btn" id="codeConvert" title="Turn your blocks into Arduino code">Blocks → Code</button><select id="codeExamples" aria-label="Load an example sketch"></select></div>
+        <div class="ced"><div class="ced-gutw" aria-hidden="true"><div class="ced-gut" id="codeGut"></div></div><div class="ced-main"><div class="ced-layer" id="codeLayer"><div class="ced-line cur" id="codeCur"></div><div class="ced-line err" id="codeErr"></div><pre id="codeHl" aria-hidden="true"></pre></div><textarea id="codeIn" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Arduino C++ code"></textarea></div></div>
+        <div class="codekeys" id="codeKeys" aria-label="Quick keys"><button type="button" data-ins="{}" data-back=1>{ }</button><button type="button" data-ins="()" data-back=1>( )</button><button type="button" data-ins="[]" data-back=1>[ ]</button><button type="button" data-ins=";">;</button><button type="button" data-ins="&quot;&quot;" data-back=1>&quot; &quot;</button><button type="button" data-ins="=">=</button><button type="button" data-ins="==">==</button><button type="button" data-ins="!=">!=</button><button type="button" data-ins="&lt;">&lt;</button><button type="button" data-ins="&gt;">&gt;</button><button type="button" data-ins="&amp;&amp;">&amp;&amp;</button><button type="button" data-ins="||">||</button><button type="button" data-ins="!">!</button><button type="button" data-ins="+">+</button><button type="button" data-ins="-">-</button><button type="button" data-ins="*">*</button><button type="button" data-ins="/">/</button><button type="button" data-ins="%">%</button><button type="button" data-ins="\t">Tab</button></div>
+        <div class="codemsg" id="codeMsg" hidden role="status"></div>
       </div>
     </section>
 
@@ -206,10 +271,13 @@ body{-webkit-tap-highlight-color:transparent}
         <button class="tray-item" data-type="led" data-color="blue"><span class="dot" style="background:#2f7df6"></span>LED</button>
         <button class="tray-item" data-type="res"><span class="res-ico"></span>Resistor</button>
         <button class="tray-item" data-type="btn"><span class="btn-ico"></span>Button</button>
+        <button class="tray-item" data-type="ir"><span class="ir-ico"></span>IR sensor</button>
+        <button class="tray-item" data-type="pir"><span class="pir-ico"></span>PIR sensor</button>
       </div>
       <div class="board-wrap" id="boardWrap"><svg id="board" viewBox="0 0 670 540" role="img" aria-label="Arduino Uno and breadboard"></svg></div>
       <div class="inspector" id="inspector"></div>
       <ul class="status" id="status"></ul>
+      <div class="taphint" id="tapHint" role="status" aria-live="polite"></div>
       <div class="serial" id="serial">
         <div class="serial-bar">
           <button id="serialToggle" aria-expanded="false"><span class="caret">▸</span>Serial Monitor<span id="serialCount"></span></button>
@@ -225,6 +293,10 @@ body{-webkit-tap-highlight-color:transparent}
 <script>
 (() => {
 'use strict';
+let skin = 'espada'; try { skin = localStorage.getItem('sparkbench:skin') || 'espada'; } catch (e) { }
+const applySkin = () => { const r = document.documentElement; if (skin === 'espada') r.dataset.skin = 'espada'; else delete r.dataset.skin; const b = document.getElementById('skin'); if (b) b.setAttribute('aria-pressed', String(skin === 'espada')); };
+applySkin();
+if (location.href.indexOf('android_asset') > -1 || location.search.indexOf('bg=1') > -1) { const im = new Image(); im.onload = () => document.documentElement.classList.add('has-bg'); im.src = 'bg.jpg'; }   // the picture only exists inside the Android app
 /* =====================================================================
    helpers
    ===================================================================== */
@@ -591,14 +663,14 @@ function sleep(ms, real) {
 }
 function pauseProgram(auto) {
   if (!run.on || run.paused) return;
-  run.paused = true; run.auto = !!auto;
+  vRebase(); run.paused = true; run.auto = !!auto;
   const now = performance.now();
   for (const h of run.timers) { clearTimeout(h.t); h.left = Math.max(0, h.left - (now - h.t0)); }
   setRunBtn(); lastStatusKey = ''; simChanged = true; schedule();
 }
 function resumeProgram() {
   if (!run.paused) return;
-  run.paused = false; run.auto = false;
+  run.paused = false; run.auto = false; vt.start = performance.now();
   for (const h of run.timers) arm(h);
   setRunBtn(); lastStatusKey = ''; simChanged = true; schedule();
 }
@@ -639,6 +711,7 @@ async function execBlock(b, tok) {
 }
 function resetPins() { let ch = false; PIN_OPTS.forEach(p => { const st = pins[p]; if (st.mode !== 'INPUT' || st.level !== 0) { st.mode = 'INPUT'; st.level = 0; ch = true; } }); if (ch) markPins(); }
 function startProgram() {
+  if (mode === 'code') return startCode();
   stopProgram(true);
   C.parts.forEach(p => { p.burned = false; });
   const hats = ws.stacks.filter(s => s.block.type === 'start');
@@ -656,7 +729,7 @@ function startProgram() {
 function stopProgram(silent) {
   run.token++;
   run.timers.forEach(h => clearTimeout(h.t)); run.timers.clear();
-  run.on = false; run.paused = false; run.auto = false; clearRunning(); resetPins(); setRunBtn();
+  run.on = false; run.paused = false; run.auto = false; clearRunning(); clearCodeLine(); resetPins(); setRunBtn();
   lastStatusKey = ''; simChanged = true; schedule();
 }
 const ICO_PLAY = '<svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>';
@@ -670,7 +743,7 @@ function setRunBtn() {
 }
 $('#run').addEventListener('click', () => run.on ? stopProgram() : startProgram());
 $('#pause').addEventListener('click', () => run.paused ? resumeProgram() : pauseProgram(false));
-$('#speed').addEventListener('change', e => { run.speed = Number(e.target.value); });
+$('#speed').addEventListener('change', e => { vRebase(); run.speed = Number(e.target.value); });
 
 /* ---- Serial Monitor: bounded buffer, throttled rendering, nothing runs while it is idle ---- */
 const SER = { lines: [], cur: '', n: 0, trimmed: false, open: false, dirty: false, timer: 0 };
@@ -713,6 +786,848 @@ function setSerialOpen(on) {
 $('#serialToggle').addEventListener('click', () => setSerialOpen(!SER.open));
 $('#serialClear').addEventListener('click', serialClear);
 
+/* ---- Arduino C++ (a teaching subset) -> async JavaScript ---------------------------------
+   compile(src) -> { ok, js, warnings:[{line,msg}], uses:{serial,begin}, error:{line,col,msg} }
+   The generated function body expects one argument, `rt`, with the runtime helpers.        */
+const CPP = (() => {
+  class CErr extends Error { constructor(msg, line, col) { super(msg); this.line = line; this.col = col || 1; } }
+  const RANK = { bool: 0, byte: 0, char: 0, int: 1, uint: 2, long: 3, ulong: 4, float: 5 };
+  const SIZE = { bool: 1, byte: 1, char: 1, int: 2, uint: 2, long: 4, ulong: 4, float: 4 };
+  const NAMES = { bool: 'bool', byte: 'byte', char: 'char', int: 'int', uint: 'unsigned int', long: 'long', ulong: 'unsigned long', float: 'float', void: 'void' };
+  const prom = (a, b) => { if (a === 'float' || b === 'float') return 'float'; const r = Math.max(RANK[a], RANK[b], 1); return ['int', 'int', 'uint', 'long', 'ulong'][r]; };
+  const wrap = (c, t) => t === 'int' ? `(${c}<<16>>16)` : t === 'uint' ? `(${c}&65535)` : t === 'long' ? `(${c}|0)` : t === 'ulong' ? `(${c}>>>0)` : t === 'byte' ? `(${c}&255)` : t === 'char' ? `(${c}<<24>>24)` : t === 'bool' ? `(${c}?1:0)` : c;
+
+  const lev = (a, b) => {
+    a = a.toLowerCase(); b = b.toLowerCase(); const d = [];
+    for (let i = 0; i <= a.length; i++) { d[i] = [i]; }
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length];
+  };
+  const suggest = (name, list) => { let best = null, bd = 99; for (const c of list) { const d = lev(name, c); if (d < bd) { bd = d; best = c; } } return best && bd <= Math.max(1, Math.floor(name.length / 3)) ? best : null; };
+
+  /* ------------------------------ lexer ------------------------------ */
+  const OPS3 = ['<<=', '>>='], OPS2 = ['++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '==', '!=', '<=', '>=', '&&', '||', '<<', '>>'];
+  const NUMRE = /(0[xX][0-9a-fA-F]+|0[bB][01]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)([uUlLfF]*)/y;
+  function lex(src, line0 = 1) {
+    const toks = []; let i = 0, line = line0, ls = 0; const n = src.length;
+    const T = (k, v, s, extra) => toks.push(Object.assign({ k, v, line, col: s - ls + 1 }, extra));
+    const esc = { n: '\n', t: '\t', r: '\r', '0': '\0', '\\': '\\', '"': '"', "'": "'" };
+    while (i < n) {
+      const c = src[i], s = i;
+      if (c === '\n') { line++; i++; ls = i; continue; }
+      if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
+      if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+      if (c === '/' && src[i + 1] === '*') {
+        const e = src.indexOf('*/', i + 2); if (e < 0) throw new CErr('This /* comment is never closed. End it with */', line, i - ls + 1);
+        for (let j = i; j < e + 2; j++) if (src[j] === '\n') { line++; ls = j + 1; } i = e + 2; continue;
+      }
+      if (c === '#') { let j = i; while (j < n && src[j] !== '\n') j++; T('pp', src.slice(i, j), s); i = j; continue; }
+      if (c === '"') {
+        let j = i + 1, v = '';
+        while (j < n && src[j] !== '"' && src[j] !== '\n') { if (src[j] === '\\' && j + 1 < n) { v += esc[src[j + 1]] ?? src[j + 1]; j += 2; } else v += src[j++]; }
+        if (src[j] !== '"') throw new CErr('This text in quotes never ends. Add a closing " on the same line.', line, s - ls + 1);
+        T('str', v, s); i = j + 1; continue;
+      }
+      if (c === "'") {
+        let j = i + 1, v;
+        if (src[j] === '\\') { v = esc[src[j + 1]] ?? src[j + 1]; j += 2; } else v = src[j++];
+        if (src[j] !== "'" || v === undefined) throw new CErr("A character in single quotes should look like 'a'.", line, s - ls + 1);
+        T('num', v.charCodeAt(0), s, { type: 'char', ch: true }); i = j + 1; continue;
+      }
+      if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] || ''))) {
+        NUMRE.lastIndex = i; const m = NUMRE.exec(src);
+        if (!m) throw new CErr('I could not read this number.', line, s - ls + 1);
+        const body = m[1], suf = m[2].toLowerCase(); let v, type;
+        if (/^0[xX]/.test(body)) v = parseInt(body, 16); else if (/^0[bB]/.test(body)) v = parseInt(body.slice(2), 2); else v = Number(body);
+        const isF = /[.eE]/.test(body) && !/^0[xX]/.test(body) || suf.includes('f');
+        if (isF) type = 'float';
+        else if (suf.includes('u') && suf.includes('l')) type = 'ulong';
+        else if (suf.includes('l')) type = 'long';
+        else if (suf.includes('u')) type = v > 65535 ? 'ulong' : 'uint';
+        else type = v > 2147483647 ? 'ulong' : v > 32767 ? 'long' : 'int';
+        T('num', v, s, { type }); i = m.index + m[0].length; continue;
+      }
+      if (/[A-Za-z_]/.test(c)) {
+        let j = i + 1; while (j < n && /\w/.test(src[j])) j++;
+        const w = src.slice(i, j);
+        if (/^B[01]{1,8}$/.test(w)) T('num', parseInt(w.slice(1), 2), s, { type: 'int' }); else T('id', w, s);
+        i = j; continue;
+      }
+      const o3 = src.substr(i, 3), o2 = src.substr(i, 2);
+      if (OPS3.includes(o3)) { T('p', o3, s); i += 3; continue; }
+      if (OPS2.includes(o2)) { T('p', o2, s); i += 2; continue; }
+      if ('+-*/%=<>!&|^~?:;,.(){}[]'.includes(c)) { T('p', c, s); i++; continue; }
+      throw new CErr(`I don't understand the character “${c}”.`, line, s - ls + 1);
+    }
+    toks.push({ k: 'eof', v: '', line, col: 1 });
+    return toks;
+  }
+  function preprocess(toks) {
+    const macros = new Map(), out = [];
+    for (const t of toks) {
+      if (t.k !== 'pp') { out.push(t); continue; }
+      const m = /^#\s*(\w+)\s*(.*)$/.exec(t.v.replace(/\\\s*$/, ''));
+      const dir = m ? m[1] : '';
+      if (dir === 'include') continue;
+      if (dir === 'define') {
+        const dm = /^(\w+)(\(?)\s*(.*)$/.exec(m[2]);
+        if (!dm) throw new CErr('A #define needs a name, like #define LED 13', t.line);
+        if (dm[2]) throw new CErr('#define with parameters (macros) is not supported. Use a normal function instead.', t.line);
+        const body = lex(dm[3], t.line); body.pop(); macros.set(dm[1], body); continue;
+      }
+      throw new CErr(`“#${dir}” lines are not supported. Only #include and #define work here.`, t.line);
+    }
+    if (!macros.size) return out;
+    const res = [];
+    const sub = (t, depth) => {
+      if (t.k === 'id' && macros.has(t.v) && depth < 6) { for (const x of macros.get(t.v)) sub({ ...x, line: t.line, col: t.col }, depth + 1); }
+      else res.push(t);
+    };
+    for (const t of out) sub(t, 0);
+    return res;
+  }
+
+  /* ----------------------------- builtins ---------------------------- */
+  const UNSUPPORTED = new Set(['analogRead', 'tone', 'noTone', 'pulseIn', 'shiftOut', 'shiftIn', 'attachInterrupt', 'detachInterrupt', 'analogReference', 'Wire', 'SPI', 'pulseInLong', 'digitalPinToInterrupt']);
+  const CONSTS = {
+    HIGH: ['1', 'int', 1], LOW: ['0', 'int', 0], INPUT: ['0', 'int', 0], OUTPUT: ['1', 'int', 1], INPUT_PULLUP: ['2', 'int', 2],
+    LED_BUILTIN: ['13', 'int', 13], true: ['1', 'bool', 1], false: ['0', 'bool', 0], PI: [String(Math.PI), 'float'],
+    HEX: ['16', 'int', 16], DEC: ['10', 'int', 10], BIN: ['2', 'int', 2], OCT: ['8', 'int', 8], NULL: ['0', 'int', 0],
+    A0: ['14', 'int', 14], A1: ['15', 'int', 15], A2: ['16', 'int', 16], A3: ['17', 'int', 17], A4: ['18', 'int', 18], A5: ['19', 'int', 19],
+  };
+  const BUILT = {
+    pinMode: { n: [2], ret: 'void', gen: (a, l) => `rt.pm(${a[0].c},${a[1].c},${l})` },
+    digitalWrite: { n: [2], ret: 'void', gen: (a, l) => `rt.dw(${a[0].c},${a[1].c},${l})` },
+    digitalRead: { n: [1], ret: 'int', gen: (a, l) => `rt.dr(${a[0].c},${l})` },
+    analogWrite: { n: [2], ret: 'void', gen: (a, l) => `rt.aw(${a[0].c},${a[1].c},${l})` },
+    delay: { n: [1], ret: 'void', gen: (a, l) => `(await rt.delay(${a[0].c},${l}))` },
+    delayMicroseconds: { n: [1], ret: 'void', gen: (a, l) => `(await rt.delay(${a[0].c}/1000,${l}))` },
+    millis: { n: [0], ret: 'ulong', gen: () => `rt.millis()` },
+    micros: { n: [0], ret: 'ulong', gen: () => `rt.micros()` },
+    random: { n: [1, 2], ret: 'long', gen: (a, l) => a.length === 1 ? `rt.rand(0,${a[0].c},${l})` : `rt.rand(${a[0].c},${a[1].c},${l})` },
+    randomSeed: { n: [1], ret: 'void', gen: () => '0' },
+    abs: { n: [1], ret: 'same', gen: a => `Math.abs(${a[0].c})` },
+    min: { n: [2], ret: 'prom', gen: a => `Math.min(${a[0].c},${a[1].c})` },
+    max: { n: [2], ret: 'prom', gen: a => `Math.max(${a[0].c},${a[1].c})` },
+    constrain: { n: [3], ret: 'prom', gen: a => `Math.min(Math.max(${a[0].c},${a[1].c}),${a[2].c})` },
+    map: { n: [5], ret: 'long', gen: (a, l) => `rt.map(${a.map(x => x.c).join(',')},${l})` },
+    pow: { n: [2], ret: 'float', gen: a => `Math.pow(${a[0].c},${a[1].c})` },
+    sqrt: { n: [1], ret: 'float', gen: a => `Math.sqrt(${a[0].c})` },
+    sq: { n: [1], ret: 'same', gen: a => `((${a[0].c})*(${a[0].c}))` },
+    sin: { n: [1], ret: 'float', gen: a => `Math.sin(${a[0].c})` }, cos: { n: [1], ret: 'float', gen: a => `Math.cos(${a[0].c})` }, tan: { n: [1], ret: 'float', gen: a => `Math.tan(${a[0].c})` },
+    floor: { n: [1], ret: 'float', gen: a => `Math.floor(${a[0].c})` }, ceil: { n: [1], ret: 'float', gen: a => `Math.ceil(${a[0].c})` }, round: { n: [1], ret: 'float', gen: a => `Math.round(${a[0].c})` },
+  };
+  const SIGS = { pinMode: 'pinMode(pin, mode)', digitalWrite: 'digitalWrite(pin, value)', digitalRead: 'digitalRead(pin)', analogWrite: 'analogWrite(pin, value)', delay: 'delay(milliseconds)', delayMicroseconds: 'delayMicroseconds(us)', map: 'map(value, fromLow, fromHigh, toLow, toHigh)', constrain: 'constrain(x, low, high)', min: 'min(a, b)', max: 'max(a, b)', random: 'random(max) or random(min, max)' };
+  const TYPE_WORDS = new Set(['const', 'unsigned', 'signed', 'short', 'long', 'int', 'char', 'byte', 'bool', 'boolean', 'float', 'double', 'void', 'word', 'String', 'size_t', 'uint8_t', 'uint16_t', 'uint32_t', 'int8_t', 'int16_t', 'int32_t', 'volatile', 'static']);
+
+  /* ----------------------------- compiler ---------------------------- */
+  function build(src, warnings) {
+    const toks = preprocess(lex(src));
+    let p = 0; const uses = { serial: false, begin: false };
+    const peek = (o = 0) => toks[Math.min(p + o, toks.length - 1)];
+    const next = () => toks[Math.min(p++, toks.length - 1)];
+    const isP = (v, o = 0) => { const t = peek(o); return t.k === 'p' && t.v === v; };
+    const isId = (v, o = 0) => { const t = peek(o); return t.k === 'id' && t.v === v; };
+    const fail = (msg, t = peek()) => { throw new CErr(msg, t.line, t.col); };
+    const tokDesc = t => t.k === 'eof' ? 'the end of the program' : t.k === 'str' ? 'some text' : `“${t.v}”`;
+    const expectP = (v, why) => {
+      if (isP(v)) return next();
+      const prev = toks[p - 1], t = peek();
+      if (v === ';') fail(`Missing “;” at the end of ${prev ? 'line ' + prev.line : 'the line'}. Every statement ends with a semicolon.`, prev || t);
+      if (v === '}') fail(`A “{” was never closed. Add a “}” (found ${tokDesc(t)} instead).`, t);
+      if (v === ')') fail(`Missing “)”. ${why || 'Every ( needs a matching ).'} (found ${tokDesc(t)})`, t);
+      fail(`Expected “${v}” here but found ${tokDesc(t)}.`, t);
+    };
+
+    /* ---- types ---- */
+    function typeAt(i) {
+      let q = p + i, words = [], start = q;
+      while (toks[q] && toks[q].k === 'id' && TYPE_WORDS.has(toks[q].v)) { words.push(toks[q].v); q++; }
+      if (!words.length) return null;
+      const w = words.filter(x => x !== 'const' && x !== 'volatile' && x !== 'static');
+      const uns = w.includes('unsigned'), longs = w.filter(x => x === 'long').length;
+      let t;
+      if (w.includes('String')) t = 'String';
+      else if (w.includes('void')) t = 'void';
+      else if (w.includes('float') || w.includes('double')) t = 'float';
+      else if (w.includes('bool') || w.includes('boolean')) t = 'bool';
+      else if (w.includes('byte') || w.includes('uint8_t') || (uns && w.includes('char'))) t = 'byte';
+      else if (w.includes('char') || w.includes('int8_t')) t = 'char';
+      else if (w.includes('uint32_t') || w.includes('size_t') || (uns && longs)) t = 'ulong';
+      else if (longs || w.includes('int32_t')) t = 'long';
+      else if (w.includes('word') || w.includes('uint16_t') || uns) t = 'uint';
+      else t = 'int';
+      return { t, len: q - (p + i), isConst: words.includes('const'), start };
+    }
+    const typeStart = () => { const t = peek(); return t.k === 'id' && TYPE_WORDS.has(t.v) && typeAt(0); };
+    function parseType() {
+      const ty = typeAt(0); const t0 = peek();
+      if (ty.t === 'String') fail('String variables are not supported here yet. Use numbers or char, and print text with Serial.print("...").', t0);
+      p += ty.len; return ty;
+    }
+
+    /* ---- scopes ---- */
+    const scopes = [new Map()];
+    const funcs = new Map();
+    let curFn = null, loopDepth = 0;
+    const lookup = n => { for (let i = scopes.length - 1; i >= 0; i--) if (scopes[i].has(n)) return scopes[i].get(n); return null; };
+    const declare = (name, sym, t) => {
+      if (scopes[scopes.length - 1].has(name)) fail(`“${name}” is already declared in this block. Pick another name or remove one of them.`, t);
+      if (BUILT[name] || CONSTS[name]) fail(`“${name}” is already used by Arduino itself. Please choose a different name.`, t);
+      scopes[scopes.length - 1].set(name, sym); return sym;
+    };
+
+    /* ---- pre-scan: function signatures, so a function can be called before it is written ---- */
+    function scanSigs() {
+      const save = p; let depth = 0;
+      while (peek().k !== 'eof') {
+        const t = peek();
+        if (t.k === 'p' && t.v === '{') { depth++; next(); continue; }
+        if (t.k === 'p' && t.v === '}') { depth--; next(); continue; }
+        if (depth === 0 && typeStart()) {
+          const ty = typeAt(0); p += ty.len;
+          const nm = peek();
+          if (nm.k === 'id' && isP('(', 1)) {
+            next(); next(); const params = [];
+            while (!isP(')') && peek().k !== 'eof') {
+              if (isId('void') && isP(')', 1)) { next(); break; }
+              const pt = typeAt(0); if (!pt) break; p += pt.len;
+              let arr = false; if (peek().k === 'id') next(); if (isP('[')) { next(); if (peek().k === 'num') next(); if (isP(']')) next(); arr = true; }
+              params.push({ t: pt.t, arr }); if (isP(',')) next(); else break;
+            }
+            if (funcs.has(nm.v)) fail(`The function “${nm.v}” is written twice.`, nm);
+            if (isP(')')) { next(); if (isP('{') || isP(';')) funcs.set(nm.v, { js: 'f_' + nm.v, ret: ty.t, params, line: nm.line }); }
+          }
+          continue;
+        }
+        next();
+      }
+      p = save;
+    }
+
+    /* ---- expressions ---- */
+    const noStr = (e, t) => { if (e.t === 'str') fail('Text in quotes can only be printed with Serial.print or Serial.println.', t || peek(-1)); if (e.t === 'void') fail('This function does not return a value, so it cannot be used here.', t || peek(-1)); return e; };
+    const isInt = t => t !== 'float';
+    function binop(op, a, b, t) {
+      noStr(a, t); noStr(b, t);
+      const L = a.c, R = b.c;
+      const cmp = c => ({ c: `(${L}${c}${R}?1:0)`, t: 'bool' });
+      switch (op) {
+        case '||': return { c: `((${L})||(${R})?1:0)`, t: 'bool' };
+        case '&&': return { c: `((${L})&&(${R})?1:0)`, t: 'bool' };
+        case '==': return cmp('==='); case '!=': return cmp('!=='); case '<': return cmp('<'); case '>': return cmp('>'); case '<=': return cmp('<='); case '>=': return cmp('>=');
+      }
+      const T = prom(a.t, b.t); let c;
+      switch (op) {
+        case '+': c = `(${L}+${R})`; break;
+        case '-': c = `(${L}-${R})`; break;
+        case '*': c = (T === 'long' || T === 'ulong') ? `Math.imul(${L},${R})` : `(${L}*${R})`; break;
+        case '/': if (T === 'float') return { c: `(${L}/${R})`, t: T }; c = `rt.div(${L},${R},${t.line})`; break;
+        case '%': if (T === 'float') fail('The % operator only works with whole numbers (int or long), not with float.', t); c = `rt.mod(${L},${R},${t.line})`; break;
+        case '&': c = `(${L}&${R})`; break; case '|': c = `(${L}|${R})`; break; case '^': c = `(${L}^${R})`; break;
+        case '<<': { const T2 = prom(a.t, 'int'); return { c: wrap(`(${L}<<${R})`, T2), t: T2 }; }
+        case '>>': { const T2 = prom(a.t, 'int'); return { c: (T2 === 'uint' || T2 === 'ulong') ? `(${L}>>>${R})` : `(${L}>>${R})`, t: T2 }; }
+        default: fail(`Unknown operator ${op}`, t);
+      }
+      if (T === 'float') return { c, t: T };
+      return { c: wrap(c, T), t: T };
+    }
+    const LEVELS = [['||'], ['&&'], ['|'], ['^'], ['&'], ['==', '!='], ['<', '>', '<=', '>='], ['<<', '>>'], ['+', '-'], ['*', '/', '%']];
+    function parseBin(lv) {
+      if (lv >= LEVELS.length) return parseUnary();
+      let left = parseBin(lv + 1);
+      for (;;) {
+        const t = peek();
+        if (t.k === 'p' && LEVELS[lv].includes(t.v)) {
+          next(); const right = parseBin(lv + 1);
+          if (t.v === '=' ) fail('Use == to compare.', t);
+          left = binop(t.v, left, right, t);
+        } else return left;
+      }
+    }
+    function parseTernary() {
+      const c = parseBin(0);
+      if (isP('?')) {
+        const q = next(); noStr(c, q); const a = parseTernary(); expectP(':'); const b = parseTernary(); noStr(a, q); noStr(b, q);
+        return { c: `(${c.c}?${a.c}:${b.c})`, t: a.t === b.t ? a.t : prom(a.t, b.t) };
+      }
+      return c;
+    }
+    const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<=', '>>=']);
+    function assignTo(left, op, right, t) {
+      if (!left.lv) fail('You can only put a value into a variable (like  x = 5 ), not into this.', t);
+      if (left.lsym.isConst) fail(`“${left.lsym.name}” is declared const, so its value cannot change.`, t);
+      noStr(right, t);
+      const T = left.t;
+      const val = op === '=' ? (right.t === T || T === 'float' ? right.c : wrap(right.c, T)) : (() => { const b = binop(op.slice(0, -1), { c: left.c, t: T }, right, t); return T === 'float' || b.t === T ? b.c : wrap(b.c, T); })();
+      return { c: `(${left.c}=${val})`, t: T, assign: op === '=' };
+    }
+    function parseAssign() {
+      const left = parseTernary(); const t = peek();
+      if (t.k === 'p' && ASSIGN.has(t.v)) { next(); const right = parseAssign(); return assignTo(left, t.v, right, t); }
+      return left;
+    }
+    const parseExpr = parseAssign;
+    function incdec(e, op, post, t) {
+      if (!e.lv) fail(`${op} only works on a variable.`, t);
+      if (e.lsym.isConst) fail(`“${e.lsym.name}” is declared const, so its value cannot change.`, t);
+      const T = e.t, d = op === '++' ? '+' : '-';
+      const nv = T === 'float' ? `(${e.c}${d}1)` : wrap(`(${e.c}${d}1)`, T);
+      if (!post) return { c: `(${e.c}=${nv})`, t: T };
+      return { c: `($t=${e.c},${e.c}=${T === 'float' ? `($t${d}1)` : wrap(`($t${d}1)`, T)},$t)`, t: T };
+    }
+    function parseUnary() {
+      const t = peek();
+      if (t.k === 'p') {
+        if (t.v === '!') { next(); const e = noStr(parseUnary(), t); return { c: `(${e.c}?0:1)`, t: 'bool' }; }
+        if (t.v === '-') { next(); const e = noStr(parseUnary(), t); const T = prom(e.t, 'int'); return { c: e.cv !== undefined ? `(${-e.cv})` : T === 'float' ? `(-${e.c})` : wrap(`(-${e.c})`, T), t: T, cv: e.cv !== undefined ? -e.cv : undefined }; }
+        if (t.v === '+') { next(); return noStr(parseUnary(), t); }
+        if (t.v === '~') { next(); const e = noStr(parseUnary(), t); const T = prom(e.t, 'int'); return { c: wrap(`(~${e.c})`, T), t: T }; }
+        if (t.v === '++' || t.v === '--') { next(); return incdec(parseUnary(), t.v, false, t); }
+        if (t.v === '(') {
+          const ty = typeAt(1);
+          if (ty && toks[p + 1 + ty.len] && toks[p + 1 + ty.len].v === ')' && toks[p + 1 + ty.len].k === 'p') {
+            next(); const tt = peek(); if (ty.t === 'String') fail('String is not supported here yet.', tt); p += ty.len + 1;
+            const e = noStr(parseUnary(), t); return { c: ty.t === 'float' ? e.c : wrap(e.c, ty.t), t: ty.t };
+          }
+        }
+      }
+      if (t.k === 'id' && t.v === 'sizeof') {
+        next(); const par = isP('('); if (par) next();
+        let size;
+        if (typeStart()) { const ty = parseType(); size = SIZE[ty.t]; }
+        else { const e = parseUnary(); size = e.arr ? null : SIZE[e.t]; if (e.arr) { if (e.arr.len == null) fail('The size of this array is not known here.', t); size = e.arr.len * SIZE[e.t]; } }
+        if (par) expectP(')');
+        return { c: String(size), t: 'ulong', cv: size };
+      }
+      return parsePostfix();
+    }
+    function parsePostfix() {
+      let e = parsePrimary();
+      for (;;) {
+        const t = peek();
+        if (t.k === 'p' && t.v === '[') {
+          if (!e.arr) fail('Only an array can be used with [ ].', t);
+          next(); const i = noStr(parseExpr(), t); expectP(']', 'Close the [ with ].');
+          if (isInt(i.t) === false) fail('An array index must be a whole number.', t);
+          const arr = e.arr, sym = e.lsym;
+          e = { c: `${e.c}[rt.ix(${e.c}.length,${i.c},${t.line})]`, t: arr.t, lv: true, lsym: sym };
+        } else if (t.k === 'p' && (t.v === '++' || t.v === '--')) { next(); e = incdec(e, t.v, true, t); }
+        else return e;
+      }
+    }
+    function parseArgs() {
+      const args = []; expectP('(');
+      if (!isP(')')) for (;;) { args.push(parseExpr()); if (isP(',')) { next(); continue; } break; }
+      expectP(')', 'Close the call with ).');
+      return args;
+    }
+    function serialCall(t) {
+      uses.serial = true; expectP('.'); const m = next();
+      if (m.k !== 'id') fail('Expected a name after “Serial.”', m);
+      const args = parseArgs(), nl = m.v === 'println';
+      switch (m.v) {
+        case 'begin': uses.begin = true; return { c: '0', t: 'void' };
+        case 'end': case 'flush': return { c: '0', t: 'void' };
+        case 'available': return { c: '0', t: 'int' };
+        case 'read': return { c: '-1', t: 'int' };
+        case 'print': case 'println': {
+          if (args.length > 2) fail(`Serial.${m.v} takes at most 2 values.`, m);
+          if (!args.length) { if (!nl) fail('Serial.print needs something to print, like Serial.print("Hi");', m); return { c: `rt.sp('',"s",0,1,${m.line})`, t: 'void' }; }
+          const a = args[0]; if (a.t === 'void') fail('This has no value to print.', m);
+          const tag = a.t === 'str' ? 's' : a.t === 'char' ? 'c' : a.t === 'float' ? 'f' : 'i';
+          if (a.arr) fail('To print an array, print its items one by one with a for loop.', m);
+          return { c: `rt.sp(${a.c},"${tag}",${args[1] ? args[1].c : 'undefined'},${nl ? 1 : 0},${m.line})`, t: 'void' };
+        }
+        case 'write': if (args.length !== 1) fail('Serial.write needs one value.', m); return { c: `rt.sp(${args[0].c},"c",undefined,0,${m.line})`, t: 'void' };
+      }
+      fail(`Serial.${m.v} is not supported here. Try Serial.begin, Serial.print or Serial.println.`, m);
+    }
+    function userCall(name, fn, t) {
+      const args = parseArgs();
+      if (args.length !== fn.params.length) fail(`${name} needs ${fn.params.length} value${fn.params.length === 1 ? '' : 's'} but you gave ${args.length}.`, t);
+      const cs = args.map((a, i) => {
+        const P = fn.params[i];
+        if (P.arr) { if (!a.arr) fail(`Argument ${i + 1} of ${name} must be an array.`, t); return a.c; }
+        if (a.arr) fail(`Argument ${i + 1} of ${name} is a single value, but you passed a whole array. Use an item like a[0].`, t);
+        noStr(a, t); return P.t === a.t || P.t === 'float' ? a.c : wrap(a.c, P.t);
+      });
+      return { c: `(await ${fn.js}(${cs.join(',')}))`, t: fn.ret };
+    }
+    function callBuiltin(name, b, t) {
+      const args = parseArgs();
+      if (!b.n.includes(args.length)) fail(`${name} needs ${b.n.join(' or ')} value${b.n[0] === 1 ? '' : 's'}: ${SIGS[name] || name + '(...)'}. You gave ${args.length}.`, t);
+      args.forEach(a => { noStr(a, t); if (a.arr) fail(`${name} cannot take a whole array.`, t); });
+      const ret = b.ret === 'same' ? prom(args[0].t, 'int') : b.ret === 'prom' ? args.map(a => a.t).reduce(prom, 'int') : b.ret;
+      return { c: b.gen(args, t.line), t: ret };
+    }
+    function parsePrimary() {
+      const t = next();
+      if (t.k === 'num') return { c: t.type === 'float' ? String(t.v) : String(t.v), t: t.type, cv: t.type === 'float' ? undefined : t.v };
+      if (t.k === 'str') return { c: JSON.stringify(t.v), t: 'str' };
+      if (t.k === 'p' && t.v === '(') { const e = parseExpr(); expectP(')'); return { ...e, lv: false, assign: false, paren: true }; }
+      if (t.k === 'id') {
+        const nm = t.v;
+        if (nm === 'Serial') return serialCall(t);
+        if (nm === 'F' && isP('(')) { next(); const s = next(); if (s.k !== 'str') fail('F("text") needs text in quotes.', s); expectP(')'); return { c: JSON.stringify(s.v), t: 'str' }; }
+        if (isP('(')) {
+          if (funcs.has(nm)) { const f = funcs.get(nm); return userCall(nm, f, t); }
+          if (BUILT[nm]) return callBuiltin(nm, BUILT[nm], t);
+          if (UNSUPPORTED.has(nm)) fail(`${nm} is not supported in Sparkbench yet. Supported: pinMode, digitalWrite, digitalRead, delay, millis, Serial.print and more.`, t);
+          if (nm === 'if' || nm === 'while' || nm === 'for') fail(`Unexpected “${nm}”.`, t);
+          const s = suggest(nm, [...funcs.keys(), ...Object.keys(BUILT)]);
+          fail(`I don't know a function called “${nm}”.${s ? ' Did you mean “' + s + '”?' : ' Check the spelling (capital letters matter).'}`, t);
+        }
+        const sym = lookup(nm);
+        if (sym) return { c: sym.js, t: sym.t, lv: !sym.arr, lsym: sym, arr: sym.arr || undefined, cv: sym.cv };
+        if (CONSTS[nm]) { const k = CONSTS[nm]; return { c: k[0], t: k[1], cv: k[2], analog: /^A\d$/.test(nm) }; }
+        if (UNSUPPORTED.has(nm)) fail(`${nm} is not supported in Sparkbench yet.`, t);
+        const vars = []; scopes.forEach(s => s.forEach((v, k) => vars.push(k)));
+        const s = suggest(nm, [...vars, ...Object.keys(CONSTS)]);
+        fail(`I don't know “${nm}”. ${s ? 'Did you mean “' + s + '”?' : 'Did you forget to create it, like  int ' + nm + ';  ?'}`, t);
+      }
+      fail(`Unexpected ${tokDesc(t)} here. I expected a value or a variable.`, t);
+    }
+
+    /* ---- statements ---- */
+    const L = t => `L=${t.line};`;
+    function parseBlockBody() {            // after '{'
+      scopes.push(new Map()); let out = '';
+      while (!isP('}')) { if (peek().k === 'eof') fail('A “{” was never closed. Add a “}” at the end.', peek()); out += parseStatement(); }
+      next(); scopes.pop(); return out;
+    }
+    function body() {
+      if (isP('{')) { next(); return '{' + parseBlockBody() + '}'; }
+      scopes.push(new Map()); const s = parseStatement(); scopes.pop(); return '{' + s + '}';
+    }
+    function loopBody() { loopDepth++; const b = body(); loopDepth--; return b; }
+    function condExpr(t) {
+      expectP('(', 'The condition goes inside ( ).'); const e = noStr(parseExpr(), t); expectP(')', 'Close the condition with ).');
+      if (e.assign && !e.paren) warnings.push({ line: t.line, msg: 'A single “=” puts a value into a variable. To compare two values use “==”. (Put the assignment in extra ( ) if you meant it.)' });
+      return e.c;
+    }
+    function constLen(e, t) {
+      if (e.cv === undefined || !Number.isInteger(e.cv) || e.cv < 0) fail('The size of an array must be a whole number written in the code, like 5 or a const.', t);
+      if (e.cv > 2000) fail('That array is too big for this simulator (max 2000 items).', t);
+      return e.cv;
+    }
+    function parseDeclarators(ty, isGlobal, ret) {
+      let out = [];
+      for (;;) {
+        const nt = next(); if (nt.k !== 'id') fail(`Expected a variable name but found ${tokDesc(nt)}.`, nt);
+        if (isP('(')) fail('A function cannot be written inside another function. Move it outside setup()/loop().', nt);
+        const sym = { js: 'v_' + nt.v, name: nt.v, t: ty.t, isConst: ty.isConst, arr: null };
+        let init = null;
+        if (isP('[')) {
+          next(); let len = null; if (!isP(']')) len = constLen(parseExpr(), nt); expectP(']', 'Close the array size with ].');
+          sym.arr = { len, t: ty.t }; sym.isConst = false;
+          if (isP('=')) {
+            next(); expectP('{', 'An array starts with {, like  int a[3] = {1, 2, 3};');
+            const items = []; while (!isP('}')) { const e = noStr(parseExpr(), nt); items.push(ty.t === 'float' || e.t === ty.t ? e.c : wrap(e.c, ty.t)); if (isP(',')) next(); else break; }
+            expectP('}');
+            if (len == null) { len = items.length; sym.arr.len = len; }
+            if (items.length > len) fail(`This array has room for ${len} items but you gave ${items.length}.`, nt);
+            while (items.length < len) items.push('0');
+            init = `[${items.join(',')}]`;
+          } else {
+            if (len == null) fail('Give the array a size, like  int a[5];', nt);
+            init = `new Array(${len}).fill(0)`;
+          }
+          declare(nt.v, sym, nt);
+        } else {
+          if (isP('=')) {
+            next(); const e = noStr(parseExpr(), nt);
+            if (e.arr) fail('An array cannot be copied like this.', nt);
+            init = ty.t === 'float' || e.t === ty.t ? e.c : wrap(e.c, ty.t);
+            if (ty.isConst && e.cv !== undefined) sym.cv = e.cv;
+          } else { init = '0'; if (ty.isConst) fail(`The const “${nt.v}” needs a value, like  const int ${nt.v} = 5;`, nt); }
+          declare(nt.v, sym, nt);
+        }
+        if (isGlobal && init.includes('await ')) fail('A global variable can only start with a plain value or Arduino function, not with your own function.', nt);
+        out.push(`${sym.js}=${init}`);
+        if (isP(',')) { next(); continue; }
+        break;
+      }
+      return 'let ' + out.join(',') + ';';
+    }
+    function parseStatement() {
+      const t = peek();
+      if (t.k === 'p' && t.v === ';') { next(); return ''; }
+      if (t.k === 'p' && t.v === '{') { next(); return '{' + parseBlockBody() + '}'; }
+      if (t.k === 'id') {
+        switch (t.v) {
+          case 'if': {
+            next(); const c = condExpr(t); let s = L(t) + `if(${c})` + body();
+            if (isId('else')) { next(); s += ' else ' + (isId('if') ? '{' + parseStatement() + '}' : body()); }
+            return s;
+          }
+          case 'else': fail('This “else” has no matching “if” before it. Check your { } braces.', t);
+          case 'while': { next(); const c = condExpr(t); return L(t) + `while(${c}){if(rt.lp())await rt.slice();` + loopBody().slice(1); }
+          case 'do': {
+            next(); const b = loopBody(); if (!isId('while')) fail('A do { ... } block must end with  while (condition);', peek()); next();
+            const c = condExpr(t); expectP(';'); return L(t) + `do{if(rt.lp())await rt.slice();` + b.slice(1) + `while(${c});`;
+          }
+          case 'for': {
+            next(); expectP('(', 'The for loop needs ( ) like  for (int i = 0; i < 5; i++)'); scopes.push(new Map());
+            let init = '';
+            if (isP(';')) next(); else if (typeStart()) { const ty = parseType(); init = parseDeclarators(ty, false).slice(0, -1); expectP(';'); }
+            else { init = noStr(parseExpr(), t).c; expectP(';'); }
+            let cond = 'true'; if (!isP(';')) cond = noStr(parseExpr(), t).c; expectP(';');
+            let upd = ''; if (!isP(')')) { const parts = []; for (;;) { parts.push(noStr(parseExpr(), t).c); if (isP(',')) { next(); continue; } break; } upd = parts.join(','); }
+            expectP(')', 'Close the for ( ... ) with ).');
+            const b = loopBody(); scopes.pop();
+            return L(t) + `for(${init};${cond};${upd}){if(rt.lp())await rt.slice();` + b.slice(1);
+          }
+          case 'return': {
+            next(); let v = '';
+            if (isP(';')) { if (curFn.ret !== 'void') fail(`This function returns ${NAMES[curFn.ret]}, so write  return value;`, t); }
+            else { const e = noStr(parseExpr(), t); if (curFn.ret === 'void') fail('This function is void, so it cannot return a value.', t); v = curFn.ret === 'float' || e.t === curFn.ret ? e.c : wrap(e.c, curFn.ret); }
+            expectP(';'); return L(t) + `return ${v};`;
+          }
+          case 'break': case 'continue': next(); if (!loopDepth) fail(`“${t.v}” only works inside a loop.`, t); expectP(';'); return t.v + ';';
+          case 'switch': case 'case': case 'default': fail('switch / case is not supported yet. Use if / else if instead.', t);
+          case 'goto': fail('goto is not supported.', t);
+        }
+        if (typeStart()) {
+          const ty = typeAt(0);
+          if (toks[p + ty.len] && toks[p + ty.len].k === 'id' && toks[p + ty.len + 1] && toks[p + ty.len + 1].v === '(' && toks[p + ty.len + 1].k === 'p') fail('This looks like the start of a new function, but a “{” above it was never closed. Add the missing “}” before it.', t);
+          parseType(); if (ty.t === 'void') fail('A variable cannot be void.', t);
+          const s = L(t) + parseDeclarators(ty, false); expectP(';'); return s;
+        }
+      }
+      const e = parseExpr(); expectP(';');
+      return L(t) + e.c + ';';
+    }
+
+    /* ---- top level ---- */
+    scanSigs();
+    let globals = '', fnsrc = '';
+    while (peek().k !== 'eof') {
+      const t = peek();
+      if (!typeStart()) {
+        if (t.k === 'p' && t.v === '}') fail('This “}” has no matching “{” before it. You may have one too many.', t);
+        fail(`Unexpected ${tokDesc(t)} outside of a function. Put your instructions inside setup() or loop().`, t);
+      }
+      const ty = parseType(); const nt = peek();
+      if (nt.k === 'id' && isP('(', 1)) {
+        next(); next(); const fn = funcs.get(nt.v);
+        scopes.push(new Map()); const params = [];
+        while (!isP(')')) {
+          if (peek().k === 'eof') fail('Missing “)” after the function parameters.', nt);
+          if (isId('void') && isP(')', 1)) { next(); break; }
+          const pt = parseType(); const pn = next(); if (pn.k !== 'id') fail('Each parameter needs a name, like  int pin', pn);
+          const sym = { js: 'v_' + pn.v, name: pn.v, t: pt.t, arr: null };
+          if (isP('[')) { next(); if (peek().k === 'num') next(); expectP(']'); sym.arr = { len: null, t: pt.t }; }
+          declare(pn.v, sym, pn); params.push(sym); if (isP(',')) next(); else break;
+        }
+        expectP(')', 'Close the parameter list with ).');
+        if (isP(';')) { next(); scopes.pop(); continue; }                    // prototype
+        if (!isP('{')) fail('Expected “{” to start the function body.', peek());
+        if ((nt.v === 'setup' || nt.v === 'loop') && (ty.t !== 'void' || params.length)) fail(`${nt.v} must be written as  void ${nt.v}() { ... }`, nt);
+        next(); curFn = { ret: ty.t, name: nt.v };
+        const bodyJs = parseBlockBody(); curFn = null; scopes.pop();
+        const pre = params.filter(s => !s.arr && s.t !== 'float').map(s => `${s.js}=${wrap(s.js, s.t)};`).join('');
+        fnsrc += `async function ${fn.js}(${params.map(s => s.js).join(',')}){rt.enter(${nt.line});try{${pre}${bodyJs}}finally{rt.leave();}}\n`;
+      } else {
+        if (ty.t === 'void') fail('A variable cannot be void.', t);
+        globals += parseDeclarators(ty, true, null) + '\n'; expectP(';');
+      }
+    }
+    if (!funcs.has('setup')) throw new CErr('Your sketch needs a  void setup() { ... }  function. It runs once at the start.', 1);
+    if (!funcs.has('loop')) throw new CErr('Your sketch needs a  void loop() { ... }  function. It runs again and again.', 1);
+    if (uses.serial && !uses.begin) warnings.push({ line: 1, msg: 'You use Serial but never call Serial.begin(9600); in setup(). A real Arduino would print nothing, so add it.' });
+    const js = `"use strict";let L=0,$t=0;\n${globals}${fnsrc}return {setup:f_setup,loop:f_loop,line:()=>L};`;
+    return { js, uses };
+  }
+
+  function compile(src) {
+    const warnings = [];
+    try { const r = build(src, warnings); return { ok: true, js: r.js, uses: r.uses, warnings }; }
+    catch (e) { if (e instanceof CErr) return { ok: false, error: { line: e.line, col: e.col, msg: e.message }, warnings }; throw e; }
+  }
+  return { compile, lex };
+})();
+
+/* =====================================================================
+   CODE MODE  (Arduino C++ editor, runs through the compiler above)
+   ===================================================================== */
+const paneBlocks = $('#paneBlocks'), codeIn = $('#codeIn'), codeHl = $('#codeHl'), codeGut = $('#codeGut'), codeLayer = $('#codeLayer');
+const codeCur = $('#codeCur'), codeErrEl = $('#codeErr'), codeMsg = $('#codeMsg');
+const LINE_H = 20;
+let mode = 'blocks', codeEdited = false, codeNotes = [], codeLine = 0, clApplied = 0, clT = 0, clLast = 0, errLine = 0, lcT = 0, lastLines = 0;
+let canEval = true; try { new Function('return 1')(); } catch (e) { canEval = false; }
+class RtErr extends Error { constructor(m, l) { super(m); this.line = l; this.cpp = true; } }
+
+/* ---- virtual clock: millis() follows the simulation speed and stands still while paused ---- */
+const vt = { base: 0, start: performance.now() };
+function vnow() { return vt.base + (run.paused ? 0 : (performance.now() - vt.start) * run.speed); }
+function vRebase() { const n = performance.now(); if (!run.paused) vt.base += (n - vt.start) * run.speed; vt.start = n; }
+
+/* ---- syntax highlighting (one small regex pass, only when the text changes) ---- */
+const KW = new Set('void int long short unsigned signed char byte bool boolean float double word const static volatile if else for while do return break continue true false sizeof size_t uint8_t uint16_t uint32_t int8_t int16_t int32_t String'.split(' '));
+const KC = new Set('HIGH LOW INPUT OUTPUT INPUT_PULLUP LED_BUILTIN PI HEX DEC BIN OCT NULL'.split(' '));
+const KF = new Set('pinMode digitalWrite digitalRead analogWrite delay delayMicroseconds millis micros random randomSeed abs min max constrain map pow sqrt sq sin cos tan floor ceil round setup loop Serial begin print println write available'.split(' '));
+const HL_RE = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(^[ \t]*#[^\n]*)|\b(0[xX][0-9a-fA-F]+|\d[\d.]*[uUlLfF]*)\b|\b([A-Za-z_]\w*)\b/gm;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function highlight(src) {
+  let out = '', last = 0, m; HL_RE.lastIndex = 0;
+  while ((m = HL_RE.exec(src))) {
+    out += esc(src.slice(last, m.index)); last = m.index + m[0].length;
+    const t = esc(m[0]);
+    if (m[1] !== undefined) out += `<i class="c">${t}</i>`;
+    else if (m[2] !== undefined) out += `<i class="s">${t}</i>`;
+    else if (m[3] !== undefined) out += `<i class="p">${t}</i>`;
+    else if (m[4] !== undefined) out += `<i class="n">${t}</i>`;
+    else out += KW.has(m[5]) ? `<i class="k">${t}</i>` : KC.has(m[5]) ? `<i class="q">${t}</i>` : KF.has(m[5]) ? `<i class="f">${t}</i>` : t;
+    if (m[0] === '') HL_RE.lastIndex++;
+  }
+  return out + esc(src.slice(last)) + '\n';
+}
+let hlRaf = 0;
+function renderEditor() {
+  hlRaf = 0;
+  const src = codeIn.value;
+  codeHl.innerHTML = highlight(src);
+  const n = src.split('\n').length;
+  if (n !== lastLines) { lastLines = n; let g = ''; for (let i = 1; i <= n; i++) g += i + '\n'; codeGut.textContent = g; }
+  syncScroll();
+}
+function syncScroll() {
+  codeLayer.style.transform = `translate(${-codeIn.scrollLeft}px,${-codeIn.scrollTop}px)`;
+  codeGut.style.transform = `translateY(${-codeIn.scrollTop}px)`;
+}
+function setCode(text, edited) { codeIn.value = text; codeEdited = !!edited; lastLines = 0; renderEditor(); clearErrLine(); }
+function lineBox(el, line) { if (!line) { el.style.display = 'none'; return; } el.style.display = 'block'; el.style.transform = `translateY(${(line - 1) * LINE_H}px)`; }
+function clearErrLine() { errLine = 0; lineBox(codeErrEl, 0); }
+function showErrLine(line) { errLine = line; lineBox(codeErrEl, line); }
+function revealLine(line) {
+  const top = (line - 1) * LINE_H;
+  if (top < codeIn.scrollTop || top > codeIn.scrollTop + codeIn.clientHeight - 2 * LINE_H) codeIn.scrollTop = Math.max(0, top - 2 * LINE_H);
+}
+function selectLine(line) {
+  const lines = codeIn.value.split('\n'); let a = 0; for (let i = 0; i < line - 1 && i < lines.length; i++) a += lines[i].length + 1;
+  codeIn.focus(); codeIn.setSelectionRange(a, a + (lines[line - 1] || '').length); revealLine(line);
+}
+
+/* ---- the "current line" marker follows the running program (throttled, like block highlighting) ---- */
+function markCodeLine() {
+  if (clT) return;
+  clT = setTimeout(() => { clT = 0; clLast = performance.now(); if (codeLine !== clApplied) { clApplied = codeLine; lineBox(codeCur, codeLine); } }, Math.max(0, 80 - (performance.now() - clLast)));
+}
+function clearCodeLine() { codeLine = 0; clearTimeout(clT); clT = 0; clApplied = 0; lineBox(codeCur, 0); }
+
+/* ---- messages under the editor ---- */
+function showMsg(kind, text, line) {
+  codeMsg.className = 'codemsg ' + kind; codeMsg.textContent = '';
+  const parts = Array.isArray(text) ? text : [text];
+  parts.forEach(t => { const d = el('div', 'cm-line', t.line ? `Line ${t.line}: ${t.msg}` : t.msg || t); if (t.line) { d.tabIndex = 0; d.onclick = () => selectLine(t.line); } codeMsg.appendChild(d); });
+  codeMsg.hidden = false;
+}
+let compiled = null;
+function compileNow() {
+  const src = codeIn.value;
+  if (compiled && compiled.src === src) return compiled.res;
+  const res = CPP.compile(src); compiled = { src, res }; return res;
+}
+function liveCheck() {
+  lcT = 0; if (mode !== 'code') return;
+  const res = compileNow();
+  if (!res.ok) { showErrLine(res.error.line); showMsg('err', [res.error]); return res; }
+  clearErrLine();
+  if (res.warnings.length) showMsg('warn', res.warnings); else showMsg('ok', 'Looks good. Press Run to try it.');
+  return res;
+}
+function addNote(msg) { codeNotes.push(msg); lastStatusKey = ''; simChanged = true; schedule(); }
+function runtimeError(e) {
+  const t = e.line ? { line: e.line, msg: e.message } : e.message;
+  showMsg('err', [t]); if (e.line) { showErrLine(e.line); revealLine(e.line); }
+  setStatus([{ k: 'err', t: (e.line ? `Line ${e.line}: ` : '') + e.message }]);
+}
+
+/* ---- runtime helpers handed to the compiled program ---- */
+function makeRT(tok) {
+  let depth = 0, lc = 0, lastY = performance.now(); const warned = new Set();
+  const chk = () => { if (tok !== run.token) throw new Stop(); };
+  const hl = l => { codeLine = l; markCodeLine(); };
+  const pin = (p, fn, l) => {
+    const n = Math.trunc(p); hl(l);
+    if (n >= 2 && n <= 13) return 'D' + n;
+    if (n === 0 || n === 1) throw new RtErr(`${fn}: pins 0 and 1 are used by the Serial connection. Use pins 2 to 13.`, l);
+    if (n >= 14 && n <= 19) throw new RtErr(`${fn}: the analog pins (A0 to A5) are not simulated yet. Use pins 2 to 13.`, l);
+    throw new RtErr(`${fn}: this board has no pin ${n}. Use pins 2 to 13.`, l);
+  };
+  const setLevel = (n, lv, p, fn, l) => {
+    const st = pins[n];
+    if (st.mode !== 'OUTPUT' && !warned.has(n)) { warned.add(n); addNote(`Line ${l}: ${fn} on pin ${p}, but pin ${p} is not an OUTPUT yet. Add  pinMode(${p}, OUTPUT);  in setup().`); }
+    if (st.level !== lv) { st.level = lv; markPins(); }
+  };
+  return {
+    pm(p, m, l) { const n = pin(p, 'pinMode', l), mode2 = m === 1 ? 'OUTPUT' : m === 2 ? 'INPUT_PULLUP' : 'INPUT', st = pins[n]; if (st.mode !== mode2) { st.mode = mode2; markPins(); } },
+    dw(p, v, l) { const n = pin(p, 'digitalWrite', l); setLevel(n, v ? 1 : 0, p, 'digitalWrite', l); },
+    aw(p, v, l) { const n = pin(p, 'analogWrite', l); if (!warned.has('aw')) { warned.add('aw'); addNote(`Line ${l}: PWM is not simulated, so analogWrite counts 128 or more as HIGH.`); } setLevel(n, v >= 128 ? 1 : 0, p, 'analogWrite', l); },
+    dr(p, l) { return readPin(pin(p, 'digitalRead', l)); },
+    delay(ms, l) { hl(l); chk(); return sleep(ms > 0 ? ms : 0); },
+    millis: () => Math.floor(vnow()) >>> 0,
+    micros: () => Math.floor(vnow() * 1000) >>> 0,
+    div(a, b, l) { if (b === 0) throw new RtErr('Division by zero. A real Arduino program would crash here.', l); return Math.trunc(a / b); },
+    mod(a, b, l) { if (b === 0) throw new RtErr('Division by zero (in the % operator).', l); return a % b; },
+    ix(len, i, l) { if (!(i >= 0 && i < len) || !Number.isInteger(i)) throw new RtErr(`Array index ${i} is out of range. This array has ${len} item${len === 1 ? '' : 's'}, numbered 0 to ${len - 1}.`, l); return i; },
+    rand(a, b) { return b <= a ? a : a + Math.floor(Math.random() * (b - a)); },
+    map(x, a, b, c, d, l) { if (b === a) throw new RtErr('map() cannot divide by zero: fromLow and fromHigh must differ.', l); return Math.trunc((x - a) * (d - c) / (b - a)) + c; },
+    sp(v, tag, fmt, nl, l) {
+      hl(l); let s;
+      if (tag === 's') s = String(v);
+      else if (tag === 'c') s = String.fromCharCode(v & 255);
+      else if (tag === 'f') s = !isFinite(v) ? (isNaN(v) ? 'nan' : v < 0 ? '-inf' : 'inf') : v.toFixed(fmt === undefined ? 2 : clamp(fmt, 0, 10));
+      else if (fmt === 16 || fmt === 2 || fmt === 8) s = (v < 0 && v >= -32768 ? (v & 65535) : (v >>> 0)).toString(fmt).toUpperCase();
+      else s = String(v);
+      serialWrite(s, !!nl);
+    },
+    lp() { if ((++lc & 255) !== 0) return false; const n = performance.now(); if (n - lastY > 5) { lastY = n; return true; } return false; },
+    slice() { chk(); return sleep(26, true).then(() => { lastY = performance.now(); chk(); }); },
+    enter(l) { if (++depth > 120) throw new RtErr('Too many function calls inside each other. Does a function keep calling itself?', l); },
+    leave() { depth--; },
+  };
+}
+function startCode() {
+  stopProgram(true);
+  C.parts.forEach(p => { p.burned = false; });
+  if (!canEval) { showMsg('err', 'Code mode cannot run in this browser view (it blocks the code runner). It works in the Android app.'); return; }
+  const res = liveCheck();
+  if (!res.ok) { if (isPhone()) $('#split').dataset.tab = 'blocks'; return; }
+  const tok = ++run.token, rt = makeRT(tok);
+  let mod;
+  try { mod = new Function('rt', res.js)(rt); } catch (e) { console.error(e); showMsg('err', 'Sorry, the program could not start: ' + e.message); return; }
+  codeNotes = []; serialClear(); clearErrLine();
+  if (res.uses.serial) setSerialOpen(true);
+  run.on = true; run.paused = false; run.auto = false; run.finished = false; vt.base = 0; vt.start = performance.now();
+  setRunBtn(); markSim();
+  (async () => {
+    await mod.setup();
+    for (;;) { run.waited = false; await mod.loop(); if (tok !== run.token) throw new Stop(); if (!run.waited) await sleep(LOOP_TICK, true); }
+  })().catch(err => {
+    if (err instanceof Stop) return;
+    if (err && err.cpp) runtimeError(err); else { console.error(err); showMsg('err', 'Something went wrong: ' + (err && err.message)); }
+    if (tok === run.token) stopProgram();
+  });
+}
+const isPhone = () => window.matchMedia('(max-width:860px)').matches;
+
+/* ---- blocks -> C++ ---- */
+function blocksToCode() {
+  const hat = ws.stacks.find(s => s.block.type === 'start');
+  if (!hat || (!hat.block.next && ws.stacks.length === 1)) return EXAMPLES.blank;
+  const pn = p => String(p).replace('D', ''), q = s => JSON.stringify(String(s));
+  let serial = false;
+  const nm = v => (v && typeof v === 'object') ? rep(v) : String(num(v));
+  const bl = v => (v && typeof v === 'object') ? rep(v) : 'false';
+  const lv = v => (v && typeof v === 'object') ? rep(v) : (v === 'LOW' ? 'LOW' : 'HIGH');
+  const rep = b => {
+    const a = b.args;
+    switch (b.type) {
+      case 'read': return `digitalRead(${pn(a.pin)})`;
+      case 'pinis': return `digitalRead(${pn(a.pin)}) == ${a.lvl}`;
+      case 'cmp': return `(${nm(a.a)} ${a.op === '≠' ? '!=' : a.op === '=' ? '==' : a.op} ${nm(a.b)})`;
+      case 'and': return `(${bl(a.a)} && ${bl(a.b)})`;
+      case 'or': return `(${bl(a.a)} || ${bl(a.b)})`;
+      case 'not': return `!(${bl(a.a)})`;
+    }
+    return '0';
+  };
+  const VARS = ['i', 'j', 'k', 'm', 'n'];
+  const one = (cur, ind, d) => {
+    const a = cur.args, pad = '  '.repeat(ind);
+    switch (cur.type) {
+      case 'pinmode': return `${pad}pinMode(${pn(a.pin)}, ${a.mode});\n`;
+      case 'write': return `${pad}digitalWrite(${pn(a.pin)}, ${lv(a.val)});\n`;
+      case 'wait': return `${pad}delay(${nm(a.ms)});\n`;
+      case 'waituntil': return `${pad}while (!(${bl(a.cond)})) { }\n`;
+      case 'forever': return `${pad}while (true) {\n${seq(cur.mouths[0], ind + 1, d)}${pad}}\n`;
+      case 'repeat': { const v = VARS[d % VARS.length]; return `${pad}for (int ${v} = 0; ${v} < ${nm(a.times)}; ${v}++) {\n${seq(cur.mouths[0], ind + 1, d + 1)}${pad}}\n`; }
+      case 'if': return `${pad}if (${bl(a.cond)}) {\n${seq(cur.mouths[0], ind + 1, d)}${pad}}\n`;
+      case 'ifelse': return `${pad}if (${bl(a.cond)}) {\n${seq(cur.mouths[0], ind + 1, d)}${pad}} else {\n${seq(cur.mouths[1], ind + 1, d)}${pad}}\n`;
+      case 'serialprint': case 'serialprintln': {
+        serial = true; const v = a.v; const arg = (v && typeof v === 'object') ? rep(v) : q(v);
+        return `${pad}Serial.${cur.type === 'serialprint' ? 'print' : 'println'}(${arg});\n`;
+      }
+    }
+    return '';
+  };
+  const seq = (b, ind, d) => { let out = ''; for (let cur = b; cur; cur = cur.next) out += one(cur, ind, d); return out; };
+  let setup = '', loopB = '', loopBlock = null;
+  for (let cur = hat.block.next; cur; cur = cur.next) { if (cur.type === 'forever') { loopBlock = cur; break; } setup += one(cur, 1, 0); }
+  if (loopBlock) loopB = seq(loopBlock.mouths[0], 1, 0);
+  if (serial) setup = '  Serial.begin(9600);\n' + setup;
+  return `// Made from your blocks. Edit it and press Run!\nvoid setup() {\n${setup}}\n\nvoid loop() {\n${loopB}}\n`;
+}
+
+const EXAMPLES = {
+  blank: `// Your sketch. Press Run to try it!\nvoid setup() {\n  // runs once at the start\n}\n\nvoid loop() {\n  // runs again and again\n}\n`,
+  blink: `// Blink: the LED on pin 13 flashes once per second.\nconst int LED = 13;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED, HIGH);\n  delay(1000);\n  digitalWrite(LED, LOW);\n  delay(1000);\n}\n`,
+  button: `// Button + Serial: hold the button on pin 2 to light the LED.\nconst int LED = 13;\nconst int BUTTON = 2;\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(LED, OUTPUT);\n  pinMode(BUTTON, INPUT_PULLUP);\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON) == LOW) {   // pressed = LOW\n    digitalWrite(LED, HIGH);\n    Serial.println("Button pressed");\n  } else {\n    digitalWrite(LED, LOW);\n  }\n  delay(200);\n}\n`,
+  millis: `// Blink without delay(): millis() is the time since start in milliseconds.\n// The program stays free to do other things while it waits.\nconst int LED = 13;\nunsigned long lastChange = 0;\nbool ledOn = false;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  if (millis() - lastChange >= 500) {\n    lastChange = millis();\n    ledOn = !ledOn;\n    digitalWrite(LED, ledOn);\n  }\n}\n`,
+  chaser: `// LED chaser with an array and a for loop.\n// Build 4 LEDs (each with a resistor) on pins 8, 9, 10 and 11 in the Sandbox.\nint leds[] = {8, 9, 10, 11};\nconst int COUNT = 4;\n\nvoid setup() {\n  for (int i = 0; i < COUNT; i++) {\n    pinMode(leds[i], OUTPUT);\n  }\n}\n\nvoid loop() {\n  for (int i = 0; i < COUNT; i++) {\n    digitalWrite(leds[i], HIGH);\n    delay(150);\n    digitalWrite(leds[i], LOW);\n  }\n}\n`,
+  func: `// Your own function: blink the LED a number of times.\nconst int LED = 13;\n\nvoid blinkTimes(int times, int ms) {\n  for (int i = 0; i < times; i++) {\n    digitalWrite(LED, HIGH);\n    delay(ms);\n    digitalWrite(LED, LOW);\n    delay(ms);\n  }\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(LED, OUTPUT);\n}\n\nvoid loop() {\n  Serial.println("3 slow blinks");\n  blinkTimes(3, 400);\n  Serial.println("5 fast blinks");\n  blinkTimes(5, 100);\n  delay(800);\n}\n`,
+};
+const EX_LABELS = { blank: 'Blank sketch', blink: 'Blink', button: 'Button + Serial', millis: 'Blink without delay()', chaser: 'LED chaser (arrays)', func: 'Your own function' };
+
+/* ---- wiring up the UI ---- */
+const exSel = $('#codeExamples');
+{ const o0 = el('option', '', 'Examples…'); o0.value = ''; exSel.appendChild(o0); for (const k in EX_LABELS) { const o = el('option', '', EX_LABELS[k]); o.value = k; exSel.appendChild(o); } }
+exSel.addEventListener('change', () => {
+  const k = exSel.value; exSel.value = ''; if (!k) return;
+  if (run.on) stopProgram();
+  setCode(EXAMPLES[k], true); codeIn.scrollTop = 0; liveCheck(); save();
+});
+let convArm = 0;
+$('#codeConvert').addEventListener('click', e => {
+  const b = e.currentTarget, gen = blocksToCode();
+  if (codeEdited && codeIn.value !== gen && !convArm) {
+    b.textContent = 'Replace my code? Tap again'; convArm = setTimeout(() => { convArm = 0; b.textContent = 'Blocks → Code'; }, 3500); return;
+  }
+  clearTimeout(convArm); convArm = 0; b.textContent = 'Blocks → Code';
+  if (run.on) stopProgram();
+  setCode(gen, false); codeIn.scrollTop = 0; liveCheck(); save();
+});
+codeIn.addEventListener('input', () => {
+  codeEdited = true; clearErrLine(); clearCodeLine();
+  if (!hlRaf) hlRaf = requestAnimationFrame(renderEditor);
+  clearTimeout(lcT); lcT = setTimeout(liveCheck, 600); save();
+});
+codeIn.addEventListener('scroll', syncScroll, { passive: true });
+function insertAtCaret(txt, back) {
+  codeIn.focus(); const a = codeIn.selectionStart, b = codeIn.selectionEnd;
+  codeIn.setRangeText(txt, a, b, 'end'); if (back) codeIn.setSelectionRange(a + txt.length - back, a + txt.length - back);
+  codeIn.dispatchEvent(new Event('input'));
+}
+codeIn.addEventListener('keydown', e => {
+  if (e.key === 'Tab') { e.preventDefault(); insertAtCaret('  '); return; }
+  if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+    const v = codeIn.value, pos = codeIn.selectionStart, ls = v.lastIndexOf('\n', pos - 1) + 1, indent = (/^[ \t]*/.exec(v.slice(ls, pos)) || [''])[0];
+    const open = v[pos - 1] === '{', close = v[pos] === '}';
+    e.preventDefault();
+    if (open && close) insertAtCaret('\n' + indent + '  \n' + indent, indent.length + 1);
+    else insertAtCaret('\n' + indent + (open ? '  ' : ''));
+  }
+});
+$('#codeKeys').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+$('#codeKeys').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  insertAtCaret(b.dataset.ins === '\\t' ? '  ' : b.dataset.ins, +b.dataset.back || 0);
+});
+function setMode(m) {
+  if (m === mode) return;
+  if (run.on) stopProgram();
+  mode = m; paneBlocks.dataset.mode = m;
+  $('#modeBlocks').setAttribute('aria-selected', String(m === 'blocks')); $('#modeCode').setAttribute('aria-selected', String(m === 'code'));
+  $('#tabs button[data-tab="blocks"]').textContent = m === 'code' ? 'Code' : 'Blocks';
+  if (m === 'code') { if (!codeEdited || !codeIn.value.trim()) setCode(blocksToCode(), false); else renderEditor(); liveCheck(); }
+  save();
+}
+$('#modeBlocks').addEventListener('click', () => setMode('blocks'));
+$('#modeCode').addEventListener('click', () => setMode('code'));
+
 /* =====================================================================
    CIRCUIT GEOMETRY
    ===================================================================== */
@@ -738,7 +1653,11 @@ const LEGS = {
   led: [[[0,0],[1,0]], [[0,0],[0,1]], [[1,0],[0,0]], [[0,1],[0,0]]],
   res: [[[0,0],[4,0]], [[0,0],[0,4]]],
   btn: [[[0,0],[2,0],[0,1],[2,1]]],
+  ir: [[[0,0],[1,0],[2,0]]],
+  pir: [[[0,0],[1,0],[2,0]]],
 };
+const isSensor = p => p.type === 'ir' || p.type === 'pir';
+const SNAME = { led: 'LED', res: 'resistor', btn: 'button', ir: 'IR sensor', pir: 'PIR sensor' };
 const legOffsets = p => LEGS[p.type][p.o % LEGS[p.type].length];
 const LEDCOL = { red: '#e53935', green: '#2fb344', yellow: '#f6c000', blue: '#2f7df6' };
 const LEDVF = { red: 1.9, green: 2.1, yellow: 2.0, blue: 3.0 };
@@ -807,6 +1726,7 @@ function solve(depth = 0) {
     if (p.type === 'res') elems.push({ k: 'g', a: ln[0], b: ln[1], g: 1 / p.ohms });
     else if (p.type === 'btn') elems.push({ k: 'g', a: ln[0], b: ln[2], g: p.pressed ? 20 : GMIN });
     else if (p.type === 'led') elems.push({ k: 'led', a: ln[0], b: ln[1], p, vf: LEDVF[p.color] });
+    else if (isSensor(p)) elems.push({ k: 'sens', a: ln[0], b: ln[1], out: ln[2], p, high: p.type === 'ir' ? !p.detect : !!p.detect, gl: p.type === 'ir' ? 1 / 330 : 1 / 4700 });
   }
   const gnd = find('GND');
   const index = new Map(); let N = 0;
@@ -819,10 +1739,11 @@ function solve(depth = 0) {
     else if (s.mode === 'INPUT_PULLUP' || (s.mode === 'INPUT' && s.level)) srcs.push({ node, g: 1 / RPULL, v: 5, key: p + 'pu' });
     else ix(node);
   }
-  for (const e of elems) { ix(e.a); ix(e.b); }
+  for (const e of elems) { ix(e.a); ix(e.b); if (e.out) ix(e.out); }
   for (const s of srcs) ix(s.node);
   const leds = elems.filter(e => e.k === 'led');
   const on = leds.map(() => false);
+  const sens = elems.filter(e => e.k === 'sens'), son = sens.map(() => false);
   let V = [];
   const build = () => {
     const A = Array.from({ length: N }, () => new Float64Array(N)), I = new Float64Array(N);
@@ -836,6 +1757,7 @@ function solve(depth = 0) {
       const ia = ix(e.a), ib = ix(e.b);
       if (ia >= 0) I[ia] += g * e.vf; if (ib >= 0) I[ib] -= g * e.vf;
     });
+    sens.forEach((e, i) => { if (!son[i]) return; stamp(e.a, e.b, e.gl); stamp(e.out, e.high ? e.a : e.b, 0.01); });
     for (const s of srcs) { const i = ix(s.node); if (i >= 0) { A[i][i] += s.g; I[i] += s.g * s.v; } }
     return solveLinear(A, Array.from(I));
   };
@@ -849,10 +1771,16 @@ function solve(depth = 0) {
       if (!on[i] && d > e.vf + 0.002) { on[i] = true; changed = true; }
       else if (on[i] && d < e.vf - 0.002) { on[i] = false; changed = true; }
     });
+    sens.forEach((e, i) => {
+      const d = vv(e.a) - vv(e.b);
+      if (!son[i] && d > 3.0) { son[i] = true; changed = true; }
+      else if (son[i] && d < 2.8) { son[i] = false; changed = true; }
+    });
     if (!changed) break;
   }
   const vv = n => { const i = ix(n); return i < 0 ? 0 : V[i]; };
-  const out = { pinV: {}, ledI: {}, pinI: {}, i5: 0, warn: [], revLed: {} };
+  const out = { pinV: {}, ledI: {}, pinI: {}, i5: 0, warn: [], revLed: {}, sensorOn: {}, sensorOut: {}, sensorRev: {} };
+  sens.forEach((e, i) => { const d = vv(e.a) - vv(e.b); out.sensorOn[e.p.id] = son[i]; out.sensorOut[e.p.id] = son[i] && vv(e.out) > 2.5 ? 1 : 0; if (d < -2) out.sensorRev[e.p.id] = true; });
   for (const p of PIN_OPTS) out.pinV[p] = vv(find('pin:' + p));
   for (const s of srcs) { const cur = s.g * (s.v - vv(s.node)); if (s.key === '5V') out.i5 = cur; else if (!s.key.endsWith('pu')) out.pinI[s.key] = cur; }
   let burnedNow = false;
@@ -964,6 +1892,7 @@ function buildStatic() {
 function mkRec(p, g) {
   if (p.type === 'led') return { glow: $('.glow', g), dome: $('.dome', g), ma: $('.ma', g), gOp: null, dOp: null, txt: null };
   if (p.type === 'btn') { const cap = $('[data-cap]', g); return { cap, hl: $('.caphl', g), lbl: $('.btnlbl', g), cy: +cap.getAttribute('cy') - (p.pressed ? 1.5 : 0), pressed: !!p.pressed }; }
+  if (p.type === 'ir' || p.type === 'pir') return { pw: $('.pw', g), dl: $('.dl', g), lbl: $('.slbl', g), obs: $('.obs', g), waves: $('.waves', g), dome: $('.dome', g), key: '' };
   return null;
 }
 function renderCircuit() {
@@ -1003,7 +1932,8 @@ function drawPart(p) {
   g.dataset.type = p.type;
   if (p.type === 'led') drawLED(g, p, L, sel);
   else if (p.type === 'res') drawRes(g, p, L, sel);
-  else drawBtn(g, p, L, sel);
+  else if (p.type === 'btn') drawBtn(g, p, L, sel);
+  else drawSensor(g, p, L, sel);
   return g;
 }
 function drawLED(g, p, L, sel) {
@@ -1047,6 +1977,34 @@ function drawRes(g, p, L, sel) {
   for (const q of L) sv('circle', { cx: q.x, cy: q.y, r: 2.2, fill: '#8a9099' }, g);
   if (!p.hole) loose(g, mx, my + 4);
 }
+function drawSensor(g, p, L, sel) {
+  const ir = p.type === 'ir', x0 = L[0].x - 15, x1 = L[2].x + 15, cx = (x0 + x1) / 2, y0 = L[0].y + 7, y1 = y0 + 40, w = x1 - x0;
+  for (const q of L) sv('line', { x1: q.x, y1: q.y, x2: q.x, y2: y0 + 3, stroke: '#b4bac2', 'stroke-width': 2.6, 'stroke-linecap': 'round' }, g);
+  if (sel) sv('rect', { x: x0 - 4, y: y0 - 4, width: w + 8, height: y1 - y0 + 8, rx: 8, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-dasharray': '3 3' }, g);
+  sv('rect', { x: x0, y: y0, width: w, height: y1 - y0, rx: 4, fill: ir ? '#1d4f9e' : '#2b6b3a', stroke: '#0c1c33', 'stroke-width': 1.3 }, g);
+  ['V', 'G', 'O'].forEach((ch, i) => sv('text', { x: L[i].x, y: y0 + 11, 'font-size': 7.5, 'font-weight': 700, 'text-anchor': 'middle', fill: '#e8eefc', 'font-family': 'JetBrains Mono, monospace' }, g).textContent = ch);
+  const fx = { ir: null };
+  if (ir) {
+    sv('circle', { cx: x0 + 19, cy: y0 + 26, r: 8, fill: '#e9edf5', stroke: '#8c96a8', 'stroke-width': 1.2 }, g);
+    sv('circle', { cx: x1 - 19, cy: y0 + 26, r: 8, fill: '#241c22', stroke: '#6b5d68', 'stroke-width': 1.2 }, g);
+    sv('rect', { x: cx - 4, y: y0 + 21, width: 8, height: 8, rx: 1.5, fill: '#4aa3e8', stroke: '#1b5d96' }, g);
+  } else {
+    sv('circle', { cx, cy: y0 + 26, r: 14, fill: '#f6f2e4', stroke: '#b9b295', 'stroke-width': 1.3, class: 'dome' }, g);
+    sv('path', { d: `M${cx - 6},${y0 + 21} a8,6 0 0 1 9,-3`, stroke: '#fff', 'stroke-width': 1.5, fill: 'none', 'stroke-linecap': 'round', opacity: .8 }, g);
+    sv('path', { d: `M${cx + 19},${y0 + 14} a14,14 0 0 1 0,24 M${cx + 25},${y0 + 10} a20,20 0 0 1 0,32 M${cx - 19},${y0 + 14} a14,14 0 0 0 0,24 M${cx - 25},${y0 + 10} a20,20 0 0 0 0,32`, stroke: '#ffd54a', 'stroke-width': 2, fill: 'none', 'stroke-linecap': 'round', class: 'waves', display: 'none' }, g);
+  }
+  sv('circle', { cx: x0 + 6, cy: y0 + 6.5, r: 2.4, fill: '#1d3a26', class: 'pw' }, g);
+  sv('circle', { cx: x1 - 6, cy: y0 + 6.5, r: 2.4, fill: '#4a1d1a', class: 'dl' }, g);
+  sv('text', { x: cx, y: y1 + 11, 'font-size': 8, 'font-weight': 700, 'text-anchor': 'middle', fill: '#222', class: 'slbl', 'font-family': 'JetBrains Mono, monospace' }, g);
+  if (ir) {
+    const o = sv('g', { class: 'obs', display: 'none' }, g);
+    sv('rect', { x: cx - 24, y: y1 + 16, width: 48, height: 15, rx: 4, fill: '#8d949c', stroke: '#444b52' }, o);
+    sv('text', { x: cx, y: y1 + 27, 'font-size': 8, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'JetBrains Mono, monospace' }, o).textContent = 'obstacle';
+  }
+  sv('rect', { x: x0, y: y0, width: w, height: y1 - y0, fill: 'transparent', 'data-cap': 1 }, g);
+  for (const q of L) sv('circle', { cx: q.x, cy: q.y, r: 2.2, fill: '#8a9099' }, g);
+  if (!p.hole) loose(g, cx, y0 - 10);
+}
 function drawBtn(g, p, L, sel) {
   const xs = L.map(l => l.x), ys = L.map(l => l.y);
   const x0 = Math.min(...xs) - 9, x1 = Math.max(...xs) + 9, y0 = Math.min(...ys) - 9, y1 = Math.max(...ys) + 9;
@@ -1062,6 +2020,28 @@ function drawBtn(g, p, L, sel) {
   if (!p.hole) loose(g, cx, y0 - 2);
 }
 
+function updSensor(p, rec) {
+  const on = !!(sim.sensorOn && sim.sensorOn[p.id]), det = !!p.detect, ov = !!(sim.sensorOut && sim.sensorOut[p.id]);
+  const key = (on ? 1 : 0) + '' + (det ? 1 : 0) + (ov ? 1 : 0); if (rec.key === key) return; rec.key = key;
+  rec.pw.setAttribute('fill', on ? '#37ff7a' : '#1d3a26');
+  rec.dl.setAttribute('fill', on && det ? '#ff4b3a' : '#4a1d1a');
+  const ir = p.type === 'ir';
+  rec.lbl.textContent = !p.hole ? '' : !on ? 'no power' : ir ? (det ? 'OBSTACLE · OUT ' : 'clear · OUT ') + (ov ? 'HIGH' : 'LOW') : (det ? 'MOTION · OUT ' : 'idle · OUT ') + (ov ? 'HIGH' : 'LOW');
+  rec.lbl.setAttribute('fill', !on ? '#b4540a' : det ? '#c43d2f' : '#222');
+  if (rec.obs) rec.obs.setAttribute('display', det ? 'inline' : 'none');
+  if (rec.waves) rec.waves.setAttribute('display', det ? 'inline' : 'none');
+  if (rec.dome) rec.dome.setAttribute('fill', det ? '#ffe58a' : '#f6f2e4');
+}
+const pirT = new Map();
+function toggleSensor(p) {
+  if (p.type === 'ir') p.detect = !p.detect;
+  else {
+    p.detect = true; clearTimeout(pirT.get(p.id));
+    pirT.set(p.id, setTimeout(() => { pirT.delete(p.id); p.detect = false; markSim(); }, 4000));
+  }
+  markSim(); lastInsKey = null; updateInspector(); save();
+}
+
 /* only touches the DOM when a value actually changed */
 function updateVisuals() {
   for (const p of C.parts) {
@@ -1073,7 +2053,8 @@ function updateVisuals() {
       if (rec.dome && rec.dOp !== dOp) { rec.dome.setAttribute('opacity', dOp); rec.dOp = dOp; }
       const txt = p.burned ? 'BURNED' : (I > 0.0002 ? (I * 1000).toFixed(1) + ' mA' : '');
       if (rec.ma && rec.txt !== txt) { rec.ma.textContent = txt; rec.txt = txt; if (p.burned) rec.ma.setAttribute('fill', '#c43d2f'); }
-    } else {
+    } else if (isSensor(p)) updSensor(p, rec);
+    else {
       const pr = !!p.pressed;
       if (rec.pressed !== pr) {
         rec.pressed = pr;
@@ -1108,12 +2089,38 @@ board.addEventListener('pointerdown', e => {
     if (p.type === 'btn' && cdrag.cap) { p.pressed = true; markSim(); }
     attachC(); return;
   }
+  const touch = e.pointerType !== 'mouse';
   const wireEl = e.target.closest('[data-wire]');
-  if (wireEl) { select({ kind: 'wire', id: wireEl.dataset.wire }); return; }
-  const t = nearestTerm(P, 10);
-  if (t) { cdrag = { kind: 'wire', from: t }; select(null); attachC(); return; }
-  select(null);
+  if (wireEl) { clearPending(); select({ kind: 'wire', id: wireEl.dataset.wire }); return; }
+  const t = nearestTerm(P, touch ? 15 : 10);
+  if (t) {
+    if (tapFrom && tapFrom.t !== t.t) { finishWire(tapFrom, t); clearPending(); return; }   // second tap of tap-tap wiring
+    cdrag = { kind: 'wire', from: t, touch, x0: e.clientX, y0: e.clientY, moved: false };
+    clearPending(); select(null); grabPtr(e); attachC(); return;
+  }
+  clearPending(); select(null);
+  if (touch) {                                  // empty area on a touch screen: pan the circuit by hand
+    const pane = $('#paneCircuit');
+    cdrag = { kind: 'pan', x0: e.clientX, y0: e.clientY, sx: $('#boardWrap').scrollLeft, sy: pane.scrollTop, sy2: $('#boardWrap').scrollTop, pane };
+    grabPtr(e); attachC();
+  }
 });
+function grabPtr(e) { try { board.setPointerCapture(e.pointerId); } catch (_) { } }
+/* tap-tap wiring: tap a pin/hole (a glowing ring appears), then tap the other end */
+let tapFrom = null;
+function setPending(t) {
+  clearPending(); tapFrom = t;
+  const ring = sv('circle', { cx: t.x, cy: t.y, r: 9, fill: 'none', stroke: '#ffd54a', 'stroke-width': 2.5, class: 'pend' }, gPreview);
+  const a = sv('animate', { attributeName: 'r', values: '8;12;8', dur: '1.1s', repeatCount: 'indefinite' }, ring); void a;
+  setStatusHint('Now tap the other end of the wire');
+}
+function clearPending() { if (!tapFrom) return; tapFrom = null; const r = $('.pend', gPreview); if (r) r.remove(); setStatusHint(''); }
+function setStatusHint(msg) { const h = $('#tapHint'); if (h) h.textContent = msg; }
+function finishWire(a, b) {
+  if (!a || !b || a.t === b.t || C.wires.some(w => (w.a === a.t && w.b === b.t) || (w.b === a.t && w.a === b.t))) return false;
+  const w = { id: nid(), a: a.t, b: b.t, color: WCOLORS[wireN++ % WCOLORS.length] };
+  C.wires.push(w); select({ kind: 'wire', id: w.id }); markSim(); markRender(); save(); return true;
+}
 function attachC() { window.addEventListener('pointermove', onCMove); window.addEventListener('pointerup', onCUp); window.addEventListener('pointercancel', onCUp); }
 function detachC() { window.removeEventListener('pointermove', onCMove); window.removeEventListener('pointerup', onCUp); window.removeEventListener('pointercancel', onCUp); }
 let cRaf = 0, cEv = null, prev = null;
@@ -1123,9 +2130,18 @@ function onCMove(e) {                          // at most one update per frame
 }
 function processCMove(e) {
   if (!cdrag) return;
+  if (cdrag.kind === 'pan') {
+    const wrap = $('#boardWrap'), dx = e.clientX - cdrag.x0, dy = e.clientY - cdrag.y0;
+    wrap.scrollLeft = cdrag.sx - dx;
+    if (cdrag.pane.scrollHeight > cdrag.pane.clientHeight + 1) cdrag.pane.scrollTop = cdrag.sy - dy;
+    else wrap.scrollTop = cdrag.sy2 - dy;
+    return;
+  }
   const P = toSvg(e);
   if (cdrag.kind === 'wire') {
-    const a = cdrag.from, t = nearestTerm(P, 12), b = t || P;
+    if (!cdrag.moved && Math.hypot(e.clientX - cdrag.x0, e.clientY - cdrag.y0) < 6) return;   // a small wobble is still a tap
+    cdrag.moved = true;
+    const a = cdrag.from, t = nearestTerm(P, cdrag.touch ? 18 : 12), b = t || P;
     const d = wirePath(a, b);
     if (!prev) prev = {
       sh: sv('path', { fill: 'none', stroke: '#0008', 'stroke-width': 6, 'stroke-linecap': 'round' }, gPreview),
@@ -1149,19 +2165,20 @@ function onCUp(e) {
   detachC();
   if (!cdrag) return;
   if (cRaf) { cancelAnimationFrame(cRaf); cRaf = 0; }
-  if (cdrag.kind === 'part' && cdrag.moved) processCMove(e);     // final position from the release event
+  if (e.type !== 'pointercancel') processCMove(e);               // final position from the release event (also sets `moved` for fast flicks)
   const P = toSvg(e), c = cdrag; cdrag = null;
+  if (c.kind === 'pan') return;
   if (c.kind === 'wire') {
     gPreview.textContent = ''; prev = null;
-    const t = nearestTerm(P, 12);
-    if (t && t.t !== c.from.t && !C.wires.some(w => (w.a === c.from.t && w.b === t.t) || (w.b === c.from.t && w.a === t.t))) {
-      const w = { id: nid(), a: c.from.t, b: t.t, color: WCOLORS[wireN++ % WCOLORS.length] };
-      C.wires.push(w); select({ kind: 'wire', id: w.id }); markSim(); markRender(); save();
-    }
+    if (e.type === 'pointercancel') return;
+    if (!c.moved) { if (c.touch) setPending(c.from); return; }      // a tap, not a drag: wait for the second tap
+    const t = nearestTerm(P, c.touch ? 18 : 12);
+    finishWire(c.from, t);
     return;
   }
   const p = C.parts.find(q => q.id === c.id); if (!p) return;
   if (p.pressed) { p.pressed = false; }
+  if (isSensor(p) && !c.moved && c.cap && e.type !== 'pointercancel') toggleSensor(p);
   const r = board.getBoundingClientRect(), wrap = $('#boardWrap').getBoundingClientRect();
   const outside = e.clientX < wrap.left || e.clientX > wrap.right || e.clientY < wrap.top || e.clientY > wrap.bottom;
   if (c.moved && outside) { C.parts.splice(C.parts.indexOf(p), 1); select(null); }
@@ -1172,7 +2189,7 @@ $('#tray').addEventListener('pointerdown', e => {
   const it = e.target.closest('.tray-item'); if (!it || e.button > 0) return;
   e.preventDefault();
   const type = it.dataset.type;
-  const p = { id: nid(), type, hole: null, x: 0, y: 0, o: 0, burned: false, pressed: false };
+  const p = { id: nid(), type, hole: null, x: 0, y: 0, o: 0, burned: false, pressed: false, detect: false };
   if (type === 'led') p.color = it.dataset.color; if (type === 'res') p.ohms = 220;
   const P = toSvg(e); p.x = P.x; p.y = P.y;
   C.parts.push(p); select({ kind: 'part', id: p.id });
@@ -1187,7 +2204,7 @@ let lastInsKey = null;
 function insKey() {
   if (!selected) return '';
   if (selected.kind === 'wire') { const w = C.wires.find(x => x.id === selected.id); return w ? 'w' + w.id + w.a + w.b : 'x'; }
-  const p = C.parts.find(x => x.id === selected.id); return p ? 'p' + p.id + p.type + (p.color || '') + (p.ohms || '') : 'x';
+  const p = C.parts.find(x => x.id === selected.id); return p ? 'p' + p.id + p.type + (p.color || '') + (p.ohms || '') + (p.detect ? 'd' : '') : 'x';
 }
 function updateInspector() {
   const k = insKey(); if (k === lastInsKey) return; lastInsKey = k;
@@ -1200,7 +2217,12 @@ function updateInspector() {
     const d = el('button', 'btn', 'Delete wire'); d.onclick = delSel; ins.appendChild(d); return;
   }
   const p = C.parts.find(x => x.id === selected.id); if (!p) { selected = null; return updateInspector(); }
-  ins.appendChild(el('span', 'ins-t', p.type === 'led' ? p.color[0].toUpperCase() + p.color.slice(1) + ' LED' : p.type === 'res' ? 'Resistor' : 'Push button'));
+  ins.appendChild(el('span', 'ins-t', p.type === 'led' ? p.color[0].toUpperCase() + p.color.slice(1) + ' LED' : p.type === 'res' ? 'Resistor' : p.type === 'ir' ? 'IR obstacle sensor' : p.type === 'pir' ? 'PIR motion sensor' : 'Push button'));
+  if (isSensor(p)) {
+    const tb = el('button', 'btn', p.type === 'ir' ? (p.detect ? 'Remove obstacle' : 'Put obstacle in front') : 'Wave hand (motion)');
+    tb.onclick = () => toggleSensor(p); ins.appendChild(tb);
+    ins.appendChild(el('span', 'muted', p.type === 'ir' ? 'Legs: V = VCC (5V), G = GND, O = OUT. OUT is LOW when something is in front.' : 'Legs: V = VCC (5V), G = GND, O = OUT. OUT stays HIGH for about 4 seconds after motion.'));
+  }
   if (p.type === 'led') {
     const s = el('select'); s.setAttribute('aria-label', 'LED colour');
     Object.keys(LEDCOL).forEach(c => { const o = el('option', '', c); o.value = c; if (c === p.color) o.selected = true; s.appendChild(o); });
@@ -1212,7 +2234,7 @@ function updateInspector() {
     OHMS.forEach(o => { const op = el('option', '', fmtOhm(o)); op.value = o; if (o === p.ohms) op.selected = true; s.appendChild(op); });
     s.onchange = () => { p.ohms = Number(s.value); markSim(); markRender(); save(); }; ins.appendChild(s);
   }
-  if (p.type !== 'btn') { const r = el('button', 'btn', 'Rotate'); r.onclick = () => rotateSel(); ins.appendChild(r); }
+  if (p.type !== 'btn' && !isSensor(p)) { const r = el('button', 'btn', 'Rotate'); r.onclick = () => rotateSel(); ins.appendChild(r); }
   const d = el('button', 'btn', 'Delete'); d.onclick = delSel; ins.appendChild(d);
 }
 function rotateSel() {
@@ -1259,9 +2281,16 @@ function updateStatus() {
     else if ((sim.ledI[p.id] || 0) > 0.0002) { const mA = sim.ledI[p.id] * 1000; out.push({ k: mA > 25 ? 'warn' : 'ok', t: `The ${name} is lit with ${mA.toFixed(1)} mA flowing through it${mA > 25 ? ' (high, a bigger resistor is safer)' : ''}.` }); }
     else if (sim.revLed && sim.revLed[p.id]) out.push({ k: 'warn', t: `The ${name} looks backwards. Rotate it so the + leg is on the positive side.` });
   }
-  for (const p of C.parts) if (p.type !== 'led' && !p.hole) out.push({ k: 'warn', t: `The ${p.type === 'res' ? 'resistor' : 'button'} is not plugged into the breadboard.` });
+  for (const p of C.parts) if (p.type !== 'led' && !p.hole) out.push({ k: 'warn', t: `The ${SNAME[p.type]} is not plugged into the breadboard.` });
+  for (const p of C.parts) if (isSensor(p) && p.hole) {
+    const nm = SNAME[p.type];
+    if (sim.sensorRev && sim.sensorRev[p.id]) out.push({ k: 'err', t: `The ${nm} is wired backwards: V (VCC) must go to 5V and G to GND.` });
+    else if (!(sim.sensorOn && sim.sensorOn[p.id])) out.push({ k: 'warn', t: `The ${nm} has no power. Wire its V leg to 5V and its G leg to GND.` });
+    else out.push({ k: 'ok', t: p.type === 'ir' ? `The IR sensor is on. OUT is ${sim.sensorOut[p.id] ? 'HIGH (nothing in front)' : 'LOW (obstacle detected)'}.` : `The PIR sensor is on. OUT is ${sim.sensorOut[p.id] ? 'HIGH (motion!)' : 'LOW (no motion)'}.` });
+  }
   if (sim.i5 > 0.5) out.push({ k: 'err', t: `5V is shorted to GND (${sim.i5.toFixed(1)} A). Remove the wire that joins them.` });
   for (const pn in sim.pinI) if (sim.pinI[pn] > 0.04) out.push({ k: 'err', t: `Pin ${pn} is pushing ${(sim.pinI[pn] * 1000).toFixed(0)} mA. An Arduino pin can only give about 40 mA.` });
+  for (const n of codeNotes) out.push({ k: 'warn', t: n });
   if (run.paused) out.unshift({ k: 'info', t: run.auto ? 'Paused while the app is in the background. It continues when you come back.' : 'Paused. Press Resume to continue.' });
   if (!out.length) out.push({ k: 'info', t: run.on ? 'Program running. Nothing is lit yet.' : 'Press Run to start the program.' });
   const key = JSON.stringify(out); if (key === lastStatusKey) return; lastStatusKey = key; setStatus(out.slice(0, 6));
@@ -1339,6 +2368,45 @@ const LESSONS = {
         wires: [Wr('pin:D13', 'hole:4:3', 0), Wr('pin:GND', 'hole:9:3', 1), Wr('pin:D2', 'hole:19:2', 2), Wr('pin:GND2', 'hole:19:7', 3)] };
     },
   },
+  ir: {
+    title: 'Lesson 6 · IR obstacle alarm',
+    goal: 'The IR sensor “sees” what is in front of it. Press Run, then tap the sensor (or press “Put obstacle in front” below the board): the red LED lights up and the Serial Monitor shouts “Obstacle!”.',
+    hint: 'An IR (infrared) obstacle sensor sends out invisible light and checks whether it bounces back. If something is close, the light returns and the sensor pulls its OUT pin LOW. That is why the block says “pin D2 is LOW”. The module needs power: V goes to 5V, G goes to GND. Try this: move the LED to a different pin and change the blocks to match.',
+    build() {
+      const loop = mk('forever');
+      const ie = mk('ifelse', { cond: mk('pinis', { pin: 'D2', lvl: 'LOW' }) });
+      ie.mouths[0] = chain(mk('write', { pin: 'D8', val: 'HIGH' }), mk('serialprintln', { v: 'Obstacle!' }));
+      ie.mouths[1] = mk('write', { pin: 'D8', val: 'LOW' });
+      loop.mouths[0] = chain(ie, mk('wait', { ms: 400 }));
+      const prog = chain(mk('start'), mk('pinmode', { pin: 'D8', mode: 'OUTPUT' }), mk('pinmode', { pin: 'D2', mode: 'INPUT' }), loop);
+      return { stacks: [{ x: 24, y: 24, block: prog }], parts: [...ledRes(2, 'red'), P('ir', { hole: { c: 16, r: 4 } })],
+        wires: [Wr('pin:D8', 'hole:2:3', 0), Wr('pin:GND', 'hole:7:3', 1), Wr('pin:5V', 'hole:16:2', 2), Wr('pin:GND2', 'hole:17:2', 3), Wr('pin:D2', 'hole:18:2', 4)] };
+    },
+  },
+  pir: {
+    title: 'Lesson 7 · PIR motion light',
+    goal: 'A PIR sensor spots people moving by their body heat. Press Run, then tap the sensor (“Wave hand”): the green LED switches on while it senses motion and turns off a few seconds later.',
+    hint: 'PIR means Passive Infrared. It does not send any light, it only watches for changes in the heat that warm bodies give off. When it sees movement, OUT goes HIGH and stays HIGH for a few seconds, so this time the block asks “pin D3 is HIGH”. Real PIR modules also need about 30 seconds to warm up after power-on. Challenge: print “Motion!” to the Serial Monitor too.',
+    build() {
+      const loop = mk('forever');
+      const ie = mk('ifelse', { cond: mk('pinis', { pin: 'D3', lvl: 'HIGH' }) });
+      ie.mouths[0] = chain(mk('write', { pin: 'D9', val: 'HIGH' }), mk('serialprintln', { v: 'Motion!' }));
+      ie.mouths[1] = mk('write', { pin: 'D9', val: 'LOW' });
+      loop.mouths[0] = chain(ie, mk('wait', { ms: 300 }));
+      const prog = chain(mk('start'), mk('pinmode', { pin: 'D9', mode: 'OUTPUT' }), mk('pinmode', { pin: 'D3', mode: 'INPUT' }), loop);
+      return { stacks: [{ x: 24, y: 24, block: prog }], parts: [...ledRes(2, 'green'), P('pir', { hole: { c: 16, r: 4 } })],
+        wires: [Wr('pin:D9', 'hole:2:3', 0), Wr('pin:GND', 'hole:7:3', 1), Wr('pin:5V', 'hole:16:2', 2), Wr('pin:GND2', 'hole:17:2', 3), Wr('pin:D3', 'hole:18:2', 4)] };
+    },
+  },
+  code: {
+    title: 'Lesson 8 · Write real Arduino code',
+    goal: 'This lesson opens in Code mode. Press Run: the LED blinks and the Serial Monitor counts the blinks. Then change the code and run it again.',
+    hint: 'Everything between { and } belongs together. setup() runs once, loop() runs again and again. Change both 500 values to blink faster. Challenge: make it blink 3 times quickly (a for loop helps!), then wait 2 seconds. If you get a red message under the editor, tap it to jump to the line.',
+    build() {
+      const base = LESSONS.blink.build();
+      return { ...base, mode: 'code', code: `// Lesson 8: your first real Arduino sketch.\n// 1) Press Run: the LED blinks and the Serial Monitor counts.\n// 2) Change the 500 values to blink faster or slower.\n// 3) Challenge: blink 3 times quickly, then pause 2 seconds.\nint count = 0;\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(500);\n  digitalWrite(13, LOW);\n  delay(500);\n  count = count + 1;\n  Serial.print("Blink number ");\n  Serial.println(count);\n}\n` };
+    },
+  },
   sandbox: {
     title: 'Sandbox · Build anything',
     goal: 'An empty board. Drag parts from the tray, draw wires, and snap blocks together.',
@@ -1357,7 +2425,8 @@ function loadLesson(id) {
   stopProgram(true);
   currentLesson = id; const L = LESSONS[id].build();
   ws.stacks = L.stacks.map(s => ({ id: nid(), ...s }));
-  C.parts = L.parts; C.wires = L.wires; selected = null;
+  C.parts = L.parts; C.wires = L.wires; selected = null; codeNotes = [];
+  setCode(L.code || (id === 'sandbox' ? EXAMPLES.blank : blocksToCode()), !!L.code); if (L.mode === 'code') setMode('code'); else if (mode === 'code') liveCheck();
   $('#lesson').value = id;
   renderLessonCard(); renderWS(); markSim(); markRender(); lastStatusKey = ''; save();
 }
@@ -1372,15 +2441,17 @@ $('#reset').addEventListener('click', () => loadLesson(currentLesson));
 const KEY = 'sparkbench:v1';
 let saveT = 0;
 let saveDirty = false;
-function saveNow() { clearTimeout(saveT); saveT = 0; if (!saveDirty) return; saveDirty = false; try { localStorage.setItem(KEY, JSON.stringify({ lesson: currentLesson, ws, C })); } catch (e) {} }
+function saveNow() { clearTimeout(saveT); saveT = 0; if (!saveDirty) return; saveDirty = false; try { localStorage.setItem(KEY, JSON.stringify({ lesson: currentLesson, ws, C, mode, code: codeIn.value, codeEdited })); } catch (e) {} }
 function save() { saveDirty = true; clearTimeout(saveT); saveT = setTimeout(saveNow, 350); }
+let restored = null;
 function restore() {
   try {
     const raw = localStorage.getItem(KEY); if (!raw) return false;
     const d = JSON.parse(raw); if (!d || !d.ws || !d.C || !LESSONS[d.lesson]) return false;
     const ids = raw.match(/"id":"n(\d+)"/g) || []; uid = Math.max(uid, ...ids.map(s => +s.match(/n(\d+)/)[1])) + 1;
+    restored = { mode: d.mode, code: typeof d.code === 'string' ? d.code : null, edited: !!d.codeEdited };
     currentLesson = d.lesson; ws.stacks = d.ws.stacks; C.parts = d.C.parts; C.wires = d.C.wires;
-    C.parts.forEach(p => { p.burned = false; p.pressed = false; });
+    C.parts.forEach(p => { p.burned = false; p.pressed = false; if (p.type === 'pir') p.detect = false; });
     return ws.stacks.every(s => s.block && DEFS[s.block.type]);
   } catch (e) { return false; }
 }
@@ -1420,11 +2491,15 @@ function onVisibility() {
 document.addEventListener('visibilitychange', onVisibility);
 window.addEventListener('pagehide', saveNow);
 buildStatic(); buildPalette();
+applySkin(); $('#skin').addEventListener('click', () => { skin = skin === 'espada' ? 'plain' : 'espada'; try { localStorage.setItem('sparkbench:skin', skin); } catch (e) { } applySkin(); });
 if (!restore()) { currentLesson = 'blink'; const L = LESSONS.blink.build(); ws.stacks = L.stacks.map(s => ({ id: nid(), ...s })); C.parts = L.parts; C.wires = L.wires; }
 lessonSel.value = currentLesson; renderLessonCard(); renderWS(); setRunBtn();
+if (restored && restored.code != null) setCode(restored.code, restored.edited); else setCode(currentLesson === 'sandbox' ? EXAMPLES.blank : blocksToCode(), false);
+if (restored && restored.mode === 'code') setMode('code');
 schedule();
-window.__sb = { ws, C, pins, run, SER, pauseProgram, resumeProgram, serialClear, setSerialOpen, partEls, get rafId() { return rafId; }, get sim() { return sim; }, solve, startProgram, stopProgram, loadLesson, LESSONS, idx: () => idx, markSim };
+window.__sb = { CPP, setMode, setCode, blocksToCode, compileNow, codeIn, get mode() { return mode; }, TERMS, nearestTerm, ws, C, pins, run, SER, pauseProgram, resumeProgram, serialClear, setSerialOpen, partEls, get rafId() { return rafId; }, get sim() { return sim; }, solve, startProgram, stopProgram, loadLesson, LESSONS, idx: () => idx, markSim };
 })();
 </script>
 
-</body></html>
+</body>
+</html>
